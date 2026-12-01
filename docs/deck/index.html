@@ -210,20 +210,41 @@ function chartArrivals(){
 }
 
 function chartRequestVsNeed(){
-  const rows=[{k:'rebooking',lab:'Asked to be rebooked',s:{rebooking:28,safety:2}},{k:'refund',lab:'Asked for a refund',s:{refund:20,safety:2}},
-              {k:'callback',lab:'Asked for a callback',s:{rebooking:4,safety:1}},{k:'other',lab:'Asked a question',s:{rebooking:2,safety:1}}];
-  const col={rebooking:C.bed,refund:C.refund,safety:C.safe};
-  const x0=250,x1=900,y0=20,rh=54, vmax=30; let g='';
-  rows.forEach((r,i)=>{const y=y0+i*(rh+14); let acc=0;
-    g+=`<text x="${x0-16}" y="${y+rh/2+6}" text-anchor="end" font-size="17" font-weight="700" fill="${C.ink}">${r.lab}</text>`;
-    ['rebooking','refund','safety'].forEach(k=>{const v=r.s[k]||0; if(!v) return; const w=(v/vmax)*(x1-x0); const x=x0+(acc/vmax)*(x1-x0); acc+=v;
-      g+=`<rect class="gx" style="--d:${.3+i*.12}s" x="${x}" y="${y}" width="${w-3}" height="${rh}" rx="8" fill="${col[k]}"/>`;
-      if(w>34) g+=`<text class="a" style="--d:${.8+i*.12}s" x="${x+w/2}" y="${y+rh/2+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${v}</text>`;});
-    const mis=(r.s.safety||0)+(r.k==='callback'||r.k==='other'?(r.s.rebooking||0):0);
-    g+=`<text class="a" style="--d:${1+i*.12}s" x="${x0+(acc/vmax)*(x1-x0)+12}" y="${y+rh/2+6}" font-size="15" font-weight="700" fill="${mis?C.rausch:C.faint}">${mis?mis+' misleading':'matches'}</text>`;});
-  const ly=y0+4*(rh+14)+14; [['rebooking','Needed: a bed'],['refund','Needed: a refund'],['safety','Needed: a real person']].forEach(([k,l],i)=>{
-    g+=`<rect x="${x0+i*215}" y="${ly}" width="16" height="16" rx="4" fill="${col[k]}"/><text x="${x0+i*215+24}" y="${ly+13}" font-size="15" fill="${C.muted}">${l}</text>`;});
-  return `<svg viewBox="0 0 1000 360">${g}</svg>`;
+  /* match = got what they asked for; bed / person = what a misleading ticket actually needed */
+  const rows=[
+    {lab:'Asked to be rebooked', match:28, bed:0, person:2},
+    {lab:'Asked for a refund',   match:20, bed:0, person:2},
+    {lab:'Asked for a callback', match:0,  bed:4, person:1},
+    {lab:'Asked a question',     match:0,  bed:2, person:1},
+  ];
+  const grey='#E4E4E4', x0=250, bw=430, vmax=30, y0=48, rh=50, gap=16; let g='';
+  // column headers
+  g+=`<text x="${x0}" y="${y0-18}" font-size="13" font-weight="700" fill="${C.faint}" letter-spacing="1">TICKETS IN EACH REQUEST TYPE</text>`;
+  g+=`<text x="975" y="${y0-18}" text-anchor="end" font-size="13" font-weight="700" fill="${C.faint}" letter-spacing="1">MISLEADING / TOTAL</text>`;
+  rows.forEach((r,i)=>{
+    const y=y0+i*(rh+gap), n=r.match+r.bed+r.person, mis=r.bed+r.person, d=.25+i*.12;
+    g+=`<text x="${x0-16}" y="${y+rh/2+1}" text-anchor="end" font-size="17" font-weight="700" fill="${C.ink}">${r.lab}</text>`;
+    g+=`<text x="${x0-16}" y="${y+rh/2+20}" text-anchor="end" font-size="13.5" fill="${C.muted}">${n} tickets</text>`;
+    let x=x0;
+    [['match',grey],['bed',C.bed],['person',C.safe]].forEach(([k,fill])=>{const v=r[k]; if(!v) return; const w=v/vmax*bw;
+      g+=`<rect class="gx" style="--d:${d}s" x="${x}" y="${y}" width="${Math.max(w-3,6)}" height="${rh}" rx="8" fill="${fill}"/>`;
+      if(w>=24) g+=`<text class="a" style="--d:${d+.4}s" x="${x+w/2-1}" y="${y+rh/2+6}" text-anchor="middle" font-size="16" font-weight="800" fill="${k==='match'?C.muted:'#fff'}">${v}</text>`;
+      x+=w;});
+    // right column: misleading share for this request type
+    const share=Math.round(100*mis/n);
+    g+=`<g class="a" style="--d:${d+.5}s"><text x="975" y="${y+rh/2+2}" text-anchor="end" font-size="26" font-weight="800" fill="${C.rausch}">${mis} / ${n}</text>
+        <text x="975" y="${y+rh/2+21}" text-anchor="end" font-size="13.5" fill="${C.muted}">${share}% · ${[r.bed?`${r.bed} needed a bed`:'', r.person?`${r.person} a real person`:''].filter(Boolean).join(', ')}</text></g>`;
+  });
+  // total row
+  const ty=y0+4*(rh+gap)+4;
+  g+=`<line x1="${x0-230}" y1="${ty}" x2="975" y2="${ty}" stroke="${C.line}" stroke-width="1.5"/>`;
+  g+=`<text x="${x0-16}" y="${ty+30}" text-anchor="end" font-size="17" font-weight="800" fill="${C.ink}">All 60 tickets</text>`;
+  g+=`<text class="a" style="--d:1.1s" x="975" y="${ty+32}" text-anchor="end" font-size="26" font-weight="800" fill="${C.rausch}">12 / 60</text>`;
+  g+=`<text class="a" style="--d:1.1s" x="975" y="${ty+51}" text-anchor="end" font-size="13.5" fill="${C.muted}">20% · 6 needed a bed, 6 a real person</text>`;
+  // legend, under the bars
+  [[grey,'Got what they asked for'],[C.bed,'Actually needed a bed'],[C.safe,'Actually needed a real person']].forEach(([c,l],i)=>{
+    g+=`<rect x="${x0+i*170}" y="${ty+19}" width="15" height="15" rx="4" fill="${c}"/><text x="${x0+i*170+21}" y="${ty+31}" font-size="13" fill="${C.muted}">${l}</text>`;});
+  return `<svg viewBox="0 0 1000 ${ty+60}">${g}</svg>`;
 }
 
 function chartRouting(){
@@ -420,7 +441,7 @@ const slides=[
 /* 4 problem: request vs need */
 ()=>frame({eyebrow:'The problem',page:'04',
   headline:'On 12 of 60 tickets, the stated request points to the wrong outcome',
-  exlabel:'Exhibit 3 | Tickets by what the guest asked for, coloured by what they needed',
+  exlabel:'Exhibit 3 | Tickets by what the guest asked for: grey where they got it, coloured where they needed something else',
   canvas:chartRequestVsNeed(),
   takeaway:'Half of the misleading tickets are safety emergencies, one in every request type. Safety has to be read from the message before anything else.'}),
 
