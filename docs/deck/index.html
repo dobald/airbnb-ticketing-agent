@@ -122,7 +122,7 @@
   .part .k{font-size:.64em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rausch)}
   .part h4{margin:0;font-size:1em;line-height:1.2}
   .part code{font-size:.66em;color:var(--muted);background:var(--band);border-radius:6px;padding:.25em .45em;word-break:break-all}
-  .part .big{font-size:2.6em;font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:.25em}
+  .part .big{font-size:2.2em;font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:.15em}
   .part .unit{font-size:.72em;color:var(--muted);font-weight:600}
   .part p{margin:.2em 0 0;font-size:.7em;color:var(--body);line-height:1.4}
 
@@ -238,7 +238,7 @@ function chartRouting(){
   g+=box(230,105,210,150,'Triage','reads the whole message,|safety screen first,|routes exactly once'.split('|'),C.ink,.3);
   g+=arr(170,180,226,180,'',C.ink,.25);
   g+=box(560,10,200,105,'Safety',['hand-off only','no money tools'],C.safe,.6);
-  g+=box(560,128,200,105,'Rebooking',['search · check · hold','no home → Refund'],C.bed,.75);
+  g+=box(560,128,200,105,'Rebooking',['search · check · hold','no home → back to Triage'],C.bed,.75);
   g+=box(560,246,200,105,'Refund',['full total_paid only'],C.refund,.9);
   g+=arr(440,140,556,62,'danger or doubt ↗',C.safe,.65,false,318,95);
   g+=arr(440,180,556,180,'wants to stay',C.bed,.8,false,452,170);
@@ -296,7 +296,7 @@ function resultsSlide(){
       exlabel:'Exhibit 9 | The 60 incident tickets: run by the live agent team and matched (teal), not run yet (grey). Target from spec SC-002',
       canvas:`<div class="res" style="height:100%"><div class="hero-n a" style="--d:.2s"><div class="n teal">5 / 5</div><div class="l">tickets from the 60 run by the live agents matched their expected outcome</div><div class="t">+ 2 / 2 unseen 7 Dec tickets</div></div><div style="flex:1;min-width:0;height:100%;display:flex;align-items:center">${chart}</div></div>`,
       takeaway:'Every ticket the agents have run is right, but 5 of 60 can’t yet show the 95% target. The full run needs about 300 model calls; the free tier allows 50 a day, so it waits on USD 10 of credits.',
-      src:'Run so far: 0007 → real person, 0017 → bed, 0022 → bed, 0028 → EUR 432.00 refund, 0034 → real person (free Nemotron models); unseen 0065, 0075 → real person. Target: spec.md SC-002 (≥ 95%).'});
+      src:'Run so far (first, hand-written version of the team; free Nemotron models): 0007 → real person, 0017 → bed, 0022 → bed, 0028 → EUR 432.00 refund, 0034 → real person; unseen 0065, 0075 → real person. langgraph-supervisor version: 7 offline tests, live run pending. Target: spec.md SC-002 (≥ 95%).'});
   }
   const r=RESULTS, ok=r.correct===r.total;
   const checks=[
@@ -348,7 +348,7 @@ function safetySlide(){
     canvas:`<div class="res"><div class="hero-n a" style="--d:.15s;text-align:center">${donut}<div class="t" style="background:var(--safe-bg);color:var(--rausch-d)">Target 100%</div></div>
       <div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);gap:.5em">${rows.map((r,i)=>chip(r,st[i],i)).join('')}</div></div>`,
     takeaway:'The 5 not yet run can’t be refunded either: the safety check in code flags all 9 and refuses any refund or booking until a live agent has the case. EUR 0 moved before a hand-off on any of them.',
-    src:'* Unseen 7 Dec tickets. Live runs: free Nemotron models, batch smoke test and chat window. Code check: tripwire v2, tests/test_tripwire.py and tests/test_chat.py.'});
+    src:'* Unseen 7 Dec tickets. Live runs: first, hand-written version of the team on free Nemotron models. langgraph-supervisor version: same hand-off tested offline (0007, 0034). Code check: tripwire v2.'});
 }
 
 /* ---------- slides ---------- */
@@ -383,7 +383,7 @@ const slides=[
   <div class="es-body">
     <div class="es-points">
       <div class="es-row a" style="--d:.2s"><div class="es-num">1</div><div class="es-txt"><b>The request is not the need.</b> On 12 of 60 tickets the guest's stated request points to the wrong outcome, including 6 safety emergencies written as a refund, a room, a callback or a question.</div></div>
-      <div class="es-row a" style="--d:.35s"><div class="es-num">2</div><div class="es-txt"><b>Agents read, code guards the money.</b> Built from a Spec Kit spec, a supervisor team (Triage plus Safety, Rebooking and Refund) works through a FastMCP server of six booking tools that re-check every AirCover rule. A safety tripwire refuses any refund until a real person has a flagged case.</div></div>
+      <div class="es-row a" style="--d:.35s"><div class="es-num">2</div><div class="es-txt"><b>Agents read, code guards the money.</b> Built from a Spec Kit spec, a langgraph-supervisor team (Triage plus Safety, Rebooking and Refund) works through a FastMCP server of six booking tools that re-check every AirCover rule. A safety tripwire refuses any refund until a real person has a flagged case.</div></div>
       <div class="es-row a" style="--d:.5s"><div class="es-num">3</div><div class="es-txt"><b>It works on a free model, on a laptop.</b> A support lead pastes a ticket and sees each step and one decision card. LIS-TKT-0007 went to a real person in 16 seconds, with no refund.</div></div>
       <div class="ask a" style="--d:.8s"><b>The ask:</b> USD 10 of model credits to finish the 60-ticket run, then a pilot of the chat window with support leads on the next check-in incident.</div>
     </div>
@@ -391,7 +391,7 @@ const slides=[
       <div class="es-stat a" style="--d:.4s"><div class="n red">12 / 60</div><div class="l">Requests that mislead</div></div>
       <div class="es-stat a" style="--d:.55s"><div class="n red">100%</div><div class="l">Safety tickets run → live agent (4 of 4)</div></div>
       <div class="es-stat a" style="--d:.7s"><div class="n teal">5 / 5</div><div class="l">Expected outcome so far · target 57 / 60</div></div>
-      <div class="es-stat a" style="--d:.85s"><div class="n grn">85</div><div class="l">Automated tests passing</div></div>
+      <div class="es-stat a" style="--d:.85s"><div class="n grn">92</div><div class="l">Automated tests passing</div></div>
     </div>
   </div>
   <div class="ftr"><span class="src">${SRC} Safety: 6 incident tickets + 3 unseen 7 Dec tickets.</span><span class="pageno">01</span></div></div>`,
@@ -450,7 +450,7 @@ const slides=[
   canvas:`<div class="parts">${[
     ['Spec Kit spec','Lisbon incident spec','specs/001-lisbon-incident-agent/spec.md','33','requirements','Written before any code, with a 6-principle constitution and 37 tasks. Every test traces back to it.'],
     ['FastMCP server','lisbon-stranded-guest-tools','src/lisbon_agent/mcp_server.py','6','booking tools','get_ticket, search, check, hold, refund, hand-off. Each re-checks the AirCover rules when it is called.'],
-    ['Supervisor agent team','Triage supervisor + 3 specialists','src/lisbon_agent/team/orchestrator.py','4','agents','Triage supervises Safety, Rebooking and Refund. Hand-written supervisor in Python, not the langgraph-supervisor library.'],
+    ['langgraph-supervisor team','Triage supervisor + 3 specialists','src/lisbon_agent/team/lg_team.py','4','agents','Built with create_supervisor: Triage hands off to Safety, Rebooking and Refund, which hand back. Same tools and code guards.'],
     ['Chat window','lisbon-chat','127.0.0.1:8765','16 s','refund → real person','A support lead pastes a ticket and watches the team decide. Runs on one laptop.'],
   ].map((p,i)=>`<div class="part a" style="--d:${.2+i*.1}s"><div class="k">${p[0]}</div><h4>${p[1]}</h4><code>${p[2]}</code><div class="big">${p[3]}</div><div class="unit">${p[4]}</div><p>${p[5]}</p></div>`).join('')}</div>`,
   takeaway:'Each part can be checked on its own: the spec says what must happen, the server enforces it, the team decides, and the window shows the decision to a person.'}),
@@ -458,7 +458,7 @@ const slides=[
 /* 6 routing */
 ()=>frame({eyebrow:'How tickets reach the right agent',page:'06',
   headline:'Triage, the supervisor, reads every ticket first and hands it to exactly one specialist',
-  exlabel:'Exhibit 6 | Supervisor team routing. Hand-offs not shown are refused in code',
+  exlabel:'Exhibit 6 | langgraph-supervisor routing: Triage transfers, specialists hand back. Money and booking rules are enforced in code',
   canvas:chartRouting(),
   takeaway:'Safety is checked first, and again on every new message. Refund can never send a ticket back to Rebooking, and Safety is a dead end for the agents: only the live agent decides money.'}),
 
@@ -477,7 +477,7 @@ const slides=[
       ['code','Tools check rules','Every AirCover rule re-checked at the moment of the call.'],
       ['code','Outcome from tools','The result is read back from the tools, never from the model.'],
     ].map((s,i)=>`<div class="step ${s[0]} a" style="--d:${.2+i*.1}s"><div class="n">${i+1}</div><div class="k">${s[0]}</div><h5>${s[1]}</h5><p>${s[2]}</p></div>`).join('')}</div>
-    <div class="chips a" style="--d:.9s"><span class="lbl">Built with</span>${['Python 3.12','GitHub Spec Kit spec','FastMCP server · 6 tools','Supervisor team (hand-written, not langgraph-supervisor)','OpenRouter · Nemotron 3.5 (free)','Starlette chat window','pytest · 85 tests','Claude Code'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+    <div class="chips a" style="--d:.9s"><span class="lbl">Built with</span>${['Python 3.12','GitHub Spec Kit spec','FastMCP server · 6 tools','LangGraph · langgraph-supervisor','OpenRouter · Nemotron 3.5 (free)','Starlette chat window','pytest · 92 tests','Claude Code'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
   </div>
   <div class="takeaway"><b>So what:</b> the model makes the judgment call it is good at, reading messy messages in six languages, and code does everything that must be exactly right.</div>
   <div class="ftr"><span class="src">src/lisbon_agent/: mcp_server.py, store.py, team/ (orchestrator, prompts, tripwire, llm), chat/. Specs in specs/001-lisbon-incident-agent/.</span><span class="pageno">07</span></div></div>`,
@@ -509,7 +509,7 @@ const slides=[
   stretch:true,
   canvas:`<div class="take">${[
     ['0 / 3','new safety tickets caught','My own test fooled me','The safety check scored 6/6 on tickets I had read and 0/3 on 15 I hadn’t. Now I hold data back before tuning anything, and treat a perfect score on familiar data as a warning.'],
-    ['33','requirements, written first','The spec was the fastest path, not a detour','Spec Kit made me decide safety-before-money, the refund cap and one remedy per stay before any code. Those decisions became 85 tests instead of arguments with a prompt.'],
+    ['33','requirements, written first','The spec was the fastest path, not a detour','Spec Kit made me decide safety-before-money, the refund cap and one remedy per stay before any code. Those decisions became 92 tests instead of arguments with a prompt.'],
     ['6 / 6','money rules checked in code','Give the model judgment, not the final say on money','It reads messy messages in six languages well; it is not exact. Code re-checks every refund and booking, so a wrong call is refused or goes to a person, not paid out.'],
     ['50','free model calls a day','Access and cost are part of the product','My full run was stopped by billing and rate limits, not by the agents. Next time I’d secure model access on day one and design every failure to land with a person.'],
   ].map((t,i)=>`<div class="tk a" style="--d:${.15+i*.1}s"><div class="n">${t[0]}<small>${t[1]}</small></div><div><h4>${t[2]}</h4><p>${t[3]}</p></div></div>`).join('')}</div>`,
@@ -520,7 +520,7 @@ const slides=[
   headline:'From a laptop prototype to the incident desk',
   stretch:true,
   canvas:`<div class="nnl">
-    <div class="col now a" style="--d:.2s"><div class="k">Now</div><h4>A working prototype</h4><ul><li>60 incident + 15 unseen tickets</li><li>450 November listings</li><li>Chat window on 127.0.0.1</li><li>Free model, 85 tests</li><li><b>To finish:</b> the full 60-ticket agent run</li></ul></div>
+    <div class="col now a" style="--d:.2s"><div class="k">Now</div><h4>A working prototype</h4><ul><li>60 incident + 15 unseen tickets</li><li>450 November listings</li><li>Chat window on 127.0.0.1</li><li>Free model, 92 tests</li><li><b>To finish:</b> the full 60-ticket run on the langgraph-supervisor team</li></ul></div>
     <div class="col a" style="--d:.35s"><div class="k">Next</div><h4>Pilot with support leads</h4><ul><li>Paid model credits for speed</li><li>Live listings feed (December onward)</li><li>Phone callbacks and SMS replies</li><li>Real-time safety review of tripwire hits</li></ul></div>
     <div class="col a" style="--d:.5s"><div class="k">Later</div><h4>Guests talk to it directly</h4><ul><li>The chat window guests use tonight</li><li>Spot host-wide incidents early (40 tickets, 1 host)</li><li>Per-agent dashboards and audit trail</li><li>More languages and markets</li></ul></div>
   </div>`,

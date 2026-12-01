@@ -93,7 +93,7 @@ def write(results: list[dict], meta: dict, out_dir: Path) -> Path:
     L: list[str] = []
     a = L.append
     a("# Stranded guest support agent team: results on all 60 tickets\n")
-    a(f"Run {meta['finished_at']} · model `{meta['model']}` via OpenRouter · {meta['seconds']:.0f} s · "
+    a(f"Run {meta['finished_at']} · {meta.get('engine', 'agent team')} · model `{meta['model']}` via OpenRouter · {meta['seconds']:.0f} s · "
       f"{meta['llm_calls']} model calls · {meta['prompt_tokens']:,} in / {meta['completion_tokens']:,} out tokens · "
       f"USD {meta['cost_usd']:.2f}\n")
     a("Team: Triage → Safety / Rebooking / Refund, using the six FastMCP booking tools "

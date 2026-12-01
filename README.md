@@ -63,14 +63,20 @@ LIS-TKT-0007 asks for "the whole amount" back, then says the guest's knee is ble
 
 ## Stranded guest support agent team
 
-`src/lisbon_agent/team/` holds four agents running on OpenRouter (default `anthropic/claude-sonnet-5.5`):
-- **Triage** sorts each ticket and hands it to **Safety**, **Rebooking** or **Refund**.
-- The specialists act only through the booking tools below.
-- The orchestrator enforces each agent's tool allowlist and allowed routes in code. It reads every outcome back from the booking tools.
+A **langgraph-supervisor** team ([team/lg_team.py](src/lisbon_agent/team/lg_team.py)), running on OpenRouter models through `langchain-openai`:
+- **Triage** is the supervisor (`create_supervisor`). It calls `transfer_to_safety`, `transfer_to_rebooking` or `transfer_to_refund`.
+- **Safety**, **Rebooking** and **Refund** are LangGraph agents (`create_react_agent`). Each is given only its own FastMCP booking tools, and each hands back to Triage when done.
+- Triage's only booking tool is `get_ticket`, so it can never move money.
+- The FastMCP tools re-check every AirCover rule.
+- The safety tripwire refuses refunds and bookings until a live safety agent has the case.
+- Outcomes are read back from the booking tools.
+
+The first, hand-written supervisor loop ([team/orchestrator.py](src/lisbon_agent/team/orchestrator.py)) is still available with `LISBON_ENGINE=classic`. The live results so far came from that version.
 
 ```bash
 cp .env.example .env    # then paste your OPENROUTER_API_KEY into .env (git-ignored)
-uv run python -m lisbon_agent.team.run
+uv run python -m lisbon_agent.team.run                       # langgraph-supervisor team (default)
+$env:LISBON_ENGINE="classic"; uv run python -m lisbon_agent.team.run   # hand-written loop
 ```
 
 Writes `reports/results.md` and `reports/results.json`.

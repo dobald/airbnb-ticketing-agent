@@ -9,7 +9,7 @@ Four agents (Triage, Safety, Rebooking, Refund) process the 60 stranded-guest ti
 ## Technical Context
 
 **Language/Version**: Python 3.12
-**Primary Dependencies**: `anthropic` SDK (Claude, structured tool output), `pydantic` v2 (models and validation)
+**Primary Dependencies**: `langgraph` + `langgraph-supervisor` (Triage supervisor and three specialist agents), `langchain-openai` (OpenRouter models), `fastmcp` (six booking tools), `pydantic` v2. The first version used a hand-written supervisor loop (`team/orchestrator.py`, still available as `LISBON_ENGINE=classic`).
 **Model**: `claude-sonnet-5-5` for extraction and replies, configurable; `claude-opus-5-5` as an option for the safety pass if recall falls short
 **Storage**: CSV in, JSONL audit log and JSON run report out; in-memory listing store with a lock for holds
 **Testing**: `pytest`; unit tests for every policy rule, contract tests for tools, eval suite on the 60 labelled tickets

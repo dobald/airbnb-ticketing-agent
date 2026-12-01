@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import csv
+import os
 import time
 from pathlib import Path
 
@@ -18,6 +19,19 @@ from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, UNSEEN_TICKETS_CSV, Store
 from lisbon_agent.team import report
 from lisbon_agent.team.llm import OpenRouterLLM, load_env
 from lisbon_agent.team.orchestrator import Team
+
+
+def engine_name() -> str:
+    """LISBON_ENGINE=langgraph (default, langgraph-supervisor) or classic (hand-written loop)."""
+    e = (os.environ.get("LISBON_ENGINE") or "langgraph").strip().lower()
+    return "classic" if e == "classic" else "langgraph"
+
+
+async def build_team(client: Client, llm: OpenRouterLLM, engine: str | None = None):
+    if (engine or engine_name()) == "classic":
+        return await Team.create(client, llm)
+    from lisbon_agent.team.lg_team import LangGraphTeam
+    return await LangGraphTeam.create(client)
 
 
 async def main(concurrency: int, only: list[str] | None, out_dir: Path, tickets_csv: Path = TICKETS_CSV) -> None:
@@ -42,22 +56,26 @@ async def main(concurrency: int, only: list[str] | None, out_dir: Path, tickets_
         print(f"[{done:>2}/{len(ids)}] {r.ticket_id} {' > '.join(r.chain):<28} -> {r.outcome}"
               f"{'  ERR ' + r.errors[0][:80] if r.errors else ''}", flush=True)
 
+    engine = engine_name()
+    print(f"Engine: {engine} · model: {llm.model} · {len(ids)} tickets", flush=True)
     try:
         async with Client(server.mcp) as client:
-            team = await Team.create(client, llm)
+            team = await build_team(client, llm, engine)
             results = await team.run_all(ids, concurrency=concurrency, on_done=progress)
     finally:
         await llm.aclose()
 
+    usage = team.usage if engine == "langgraph" else llm.usage
     meta = {
         "finished_at": report.finished_at(),
+        "engine": "langgraph-supervisor" if engine == "langgraph" else "hand-written supervisor loop",
         "model": llm.model,
         "seconds": time.monotonic() - start,
         "tickets": len(ids),
-        "llm_calls": llm.usage.calls,
-        "prompt_tokens": llm.usage.prompt_tokens,
-        "completion_tokens": llm.usage.completion_tokens,
-        "cost_usd": llm.usage.cost_usd,
+        "llm_calls": usage.calls,
+        "prompt_tokens": usage.prompt_tokens,
+        "completion_tokens": usage.completion_tokens,
+        "cost_usd": usage.cost_usd,
     }
     if only:
         out_dir = out_dir / "partial"

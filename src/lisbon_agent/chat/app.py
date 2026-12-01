@@ -91,7 +91,9 @@ def uncheckable_needs(message: str) -> list[str]:
     return [name for name, rx in UNCHECKABLE.items() if re.search(rx, message or "", re.IGNORECASE)]
 
 
-def create_app(llm=None, store: Store | None = None) -> Starlette:
+def create_app(llm=None, store: Store | None = None, team_factory=None) -> Starlette:
+    """llm: a classic-engine model (tests). team_factory: async (client) -> team (tests).
+    Otherwise the team comes from .env: LISBON_ENGINE=langgraph (default) or classic."""
     state: dict = {}
 
     @contextlib.asynccontextmanager
@@ -101,11 +103,22 @@ def create_app(llm=None, store: Store | None = None) -> Starlette:
         state["store"] = server._store
         state["lock"] = asyncio.Lock()
         model = llm
-        if model is None and os.environ.get("OPENROUTER_API_KEY", "").strip():
-            model = OpenRouterLLM.from_env()
-        state["llm"] = model
+        has_key = bool(os.environ.get("OPENROUTER_API_KEY", "").strip())
+        engine = (os.environ.get("LISBON_ENGINE") or "langgraph").strip().lower()
         async with Client(server.mcp) as client:
-            state["team"] = await Team.create(client, model) if model else None
+            if model is not None:
+                state["team"], state["engine"] = await Team.create(client, model), "classic"
+            elif team_factory is not None:
+                state["team"], state["engine"] = await team_factory(client), "custom"
+            elif has_key and engine == "classic":
+                model = OpenRouterLLM.from_env()
+                state["team"], state["engine"] = await Team.create(client, model), "classic"
+            elif has_key:
+                from lisbon_agent.team.lg_team import LangGraphTeam
+                state["team"], state["engine"] = await LangGraphTeam.create(client), "langgraph-supervisor"
+            else:
+                state["team"], state["engine"] = None, None
+            state["llm"] = model
             state["client"] = client
             yield
         if isinstance(model, OpenRouterLLM):
@@ -115,9 +128,9 @@ def create_app(llm=None, store: Store | None = None) -> Starlette:
         return HTMLResponse(INDEX.read_text(encoding="utf-8"))
 
     async def health(request: Request):
-        m = state.get("llm")
-        return JSONResponse({"ready": state.get("team") is not None,
-                             "model": getattr(m, "model", "scripted" if m else None)})
+        m, t = state.get("llm"), state.get("team")
+        model = getattr(m, "model", None) or getattr(t, "model", None) or ("scripted" if t else None)
+        return JSONResponse({"ready": t is not None, "engine": state.get("engine"), "model": model})
 
     async def run(request: Request):
         try:

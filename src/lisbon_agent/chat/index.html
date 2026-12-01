@@ -99,7 +99,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const SAMPLES = [["LIS-TKT-0007","Refund? (knee)"],["LIS-TKT-0034","Refund? (followed)"],["LIS-TKT-0022","“dying out here”"],["LIS-TKT-0028","Promo refund"],["LIS-TKT-0017","Callback"]];
 $("#chips").innerHTML = SAMPLES.map(([id,l]) => `<button class="chip" data-id="${id}">${id} · ${esc(l)}</button>`).join("");
 $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) $("#ticket").value = b.dataset.id; });
-fetch("/api/health").then(r => r.json()).then(h => $("#model").textContent = h.ready ? `model: ${h.model}` : "no model: add OPENROUTER_API_KEY to .env").catch(()=>{});
+fetch("/api/health").then(r => r.json()).then(h => $("#model").textContent = h.ready ? `${h.engine} · ${h.model}` : "no model: add OPENROUTER_API_KEY to .env").catch(()=>{});
 
 let ticket = null, needs = [];
 const steps = $("#steps");
