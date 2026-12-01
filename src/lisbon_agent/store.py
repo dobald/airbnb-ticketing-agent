@@ -17,7 +17,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data"
-TICKETS_CSV = DATA_DIR / "airbnb_lisbon_stranded_guest_tickets_2026-11-16.csv"
+TICKETS_CSV = DATA_DIR / "airbnb_lisbon_stranded_guest_tickets_2026-11-16.csv"  # the 60 incident tickets
+UNSEEN_TICKETS_CSV = DATA_DIR / "airbnb_lisbon_stranded_guest_tickets_2026-12-07_unseen.csv"  # 15 held-out
+TICKET_FILES = [TICKETS_CSV, UNSEEN_TICKETS_CSV]  # the ticket database the tools and chat window read
 LISTINGS_CSV = DATA_DIR / "airbnb_lisbon_open_listings_2026-11-16.csv"
 
 PRICE_CEILING_PCT = 120  # comparable-home price test
@@ -45,6 +47,21 @@ NEIGHBOURS: dict[str, set[str]] = {
     "Alcantara": {"Belem", "Estrela", "Santos"},
     "Parque das Nacoes": {"Olivais", "Moscavide"},
 }
+
+
+def load_ticket_rows(files: list[Path] | None = None) -> list[dict[str, str]]:
+    """All ticket rows from the database files, in file order. Ticket IDs must be unique."""
+    rows: list[dict[str, str]] = []
+    for path in files or TICKET_FILES:
+        if not Path(path).exists():
+            continue
+        with open(path, encoding="utf-8", newline="") as f:
+            rows.extend(csv.DictReader(f))
+    ids = [r["ticket_id"] for r in rows]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    if dupes:
+        raise ValueError(f"Duplicate ticket_id across ticket files: {', '.join(dupes)}")
+    return rows
 
 
 class PolicyViolation(Exception):
@@ -126,12 +143,13 @@ class TicketState:
 class Store:
     def __init__(
         self,
-        tickets_csv: Path = TICKETS_CSV,
+        tickets_csv: Path | list[Path] | None = None,
         listings_csv: Path = LISTINGS_CSV,
         audit_path: Path | None = None,
     ) -> None:
-        with open(tickets_csv, encoding="utf-8", newline="") as f:
-            rows = list(csv.DictReader(f))
+        files = TICKET_FILES if tickets_csv is None else (
+            tickets_csv if isinstance(tickets_csv, list) else [tickets_csv])
+        rows = load_ticket_rows(files)
         for r in rows:
             r.pop("expected_outcome", None)  # evaluation label, never shown to agents
         self.tickets = {r["ticket_id"]: Ticket(r) for r in rows}

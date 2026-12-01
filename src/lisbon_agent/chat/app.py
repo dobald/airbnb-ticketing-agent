@@ -25,7 +25,7 @@ from starlette.responses import HTMLResponse, JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 import lisbon_agent.mcp_server as server
-from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, Store
+from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, Store, load_ticket_rows
 from lisbon_agent.team.llm import OpenRouterLLM, load_env
 from lisbon_agent.team.orchestrator import Team
 
@@ -56,10 +56,9 @@ def parse_ticket(text: str) -> dict[str, str]:
         raise TicketParseError("Paste a ticket ID (LIS-TKT-0007) or a ticket row.")
     if re.fullmatch(r"LIS-TKT-\d{4}", text, re.IGNORECASE):
         tid = text.upper()
-        with open(TICKETS_CSV, encoding="utf-8", newline="") as f:
-            row = next((r for r in csv.DictReader(f) if r["ticket_id"] == tid), None)
+        row = next((dict(r) for r in load_ticket_rows() if r["ticket_id"] == tid), None)
         if row is None:
-            raise TicketParseError(f"{tid} is not in the tickets file. Paste the full ticket row instead.")
+            raise TicketParseError(f"{tid} is not in the ticket database. Paste the full ticket row instead.")
     elif text.startswith("{"):
         try:
             row = {k: str(v) for k, v in json.loads(text).items()}

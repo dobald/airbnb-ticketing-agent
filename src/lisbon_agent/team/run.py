@@ -14,13 +14,13 @@ from pathlib import Path
 from fastmcp import Client
 
 import lisbon_agent.mcp_server as server
-from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, Store
+from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, UNSEEN_TICKETS_CSV, Store
 from lisbon_agent.team import report
 from lisbon_agent.team.llm import OpenRouterLLM, load_env
 from lisbon_agent.team.orchestrator import Team
 
 
-async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
+async def main(concurrency: int, only: list[str] | None, out_dir: Path, tickets_csv: Path = TICKETS_CSV) -> None:
     load_env(REPO_ROOT / ".env")
     llm = OpenRouterLLM.from_env()
     if not llm.model.endswith(":free"):
@@ -29,7 +29,7 @@ async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
     audit.unlink(missing_ok=True)
     server._store = Store(audit_path=audit)  # fresh listings and ticket state for this run
 
-    with open(TICKETS_CSV, encoding="utf-8", newline="") as f:
+    with open(tickets_csv, encoding="utf-8", newline="") as f:
         rows = sorted(csv.DictReader(f), key=lambda r: r["opened_at"])
     ids = [r["ticket_id"] for r in rows if not only or r["ticket_id"] in only]
 
@@ -70,5 +70,9 @@ if __name__ == "__main__":
     p.add_argument("--concurrency", type=int, default=3)
     p.add_argument("--only", type=lambda s: [x.strip() for x in s.split(",") if x.strip()])
     p.add_argument("--out", type=Path, default=REPO_ROOT / "reports")
+    p.add_argument("--unseen", action="store_true",
+                   help="Run the 15 held-out 7 Dec tickets instead of the 60 incident tickets")
     a = p.parse_args()
-    asyncio.run(main(a.concurrency, a.only, a.out))
+    tickets = UNSEEN_TICKETS_CSV if a.unseen else TICKETS_CSV
+    out = a.out / "unseen" if a.unseen else a.out
+    asyncio.run(main(a.concurrency, a.only, out, tickets))
