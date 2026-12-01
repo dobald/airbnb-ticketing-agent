@@ -7,7 +7,8 @@ Format: `- [ ] T### [P?] [US#?] Description`. `[P]` = parallel-safe. Tests are w
 ## Phase 1: Setup
 - [x] T001 Create `pyproject.toml` (Python 3.12, anthropic, pydantic, pytest) and the `src/lisbon_agent/` package
 - [x] T002 [P] Add `.env.example` with `ANTHROPIC_API_KEY=` and model name
-- [ ] T003 [P] Obtain `data/airbnb_lisbon_open_listings_2026-11-16.csv`; until then create `tests/fixtures/open_listings_fixture.csv` with the same schema, covering boundary prices, gaps and every status
+- [x] T003 [P] Obtain `data/airbnb_lisbon_open_listings_2026-11-16.csv`
+- [x] T003a FastMCP server with the six booking tools (`src/lisbon_agent/mcp_server.py`, `store.py`, `tests/test_mcp_tools.py`); covers the tool preconditions in T011/T012 except per-agent permissions
 
 ## Phase 2: Foundational (blocks all stories)
 - [ ] T004 [P] Tests for `money.py`: cents parsing, 120% ceiling at 132.00 / 132.01

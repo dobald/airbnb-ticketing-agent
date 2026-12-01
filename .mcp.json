@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lisbon-booking-tools": {
+      "command": "uv",
+      "args": ["run", "lisbon-mcp"],
+      "env": { "LISBON_AUDIT_LOG": "out/audit.jsonl" }
+    }
+  }
+}

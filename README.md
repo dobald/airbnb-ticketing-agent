@@ -19,14 +19,95 @@ This repo is organised as a [Spec Kit](https://github.com/github/spec-kit) proje
 | `docs/aircover-rebooking-and-refund-rules.md` | Source policy (the authority if anything disagrees) |
 | `data/` | Ticket data; see `data/README.md` |
 
-| `src/lisbon_agent/` | Python package (scaffold) |
+| `src/lisbon_agent/` | Python package: `mcp_server.py` (FastMCP, six booking tools), `store.py` (records and policy checks), `list_tools.py` |
+| `.mcp.json` | Registers the booking-tools server with Claude Code |
 | `tests/` | pytest suite |
 | `.claude/skills/speckit-*` | Spec Kit skills for Claude Code |
 | `.specify/scripts/`, `.specify/workflows/` | Spec Kit helper scripts and workflow |
 
 ## Status
 
-Python project and Spec Kit (v1.4.5.dev0, Claude integration, PowerShell scripts) set up. Specification and plan drafted; implementation not started. Blocked on the open listings export (`data/airbnb_lisbon_open_listings_2026-11-16.csv`) for real rebooking runs; see Open Questions in the spec.
+Python project and Spec Kit (v1.4.5.dev0, Claude integration, PowerShell scripts) set up. Spec 001 defines the Triage, Safety, Rebooking and Refund agents. The FastMCP server with the six booking tools is built and tested; the agents themselves are not built yet.
+
+## Booking tools (FastMCP server)
+
+`src/lisbon_agent/mcp_server.py` exposes six tools to the stranded-guest support agent team. They work on the 60 ticket records and the **Lisbon Open Listings Export, 16 Nov 2026** (`data/airbnb_lisbon_open_listings_2026-11-16.csv`, 450 homes). Home search reads that export. Every description restates the ticket handling rules it applies, and `src/lisbon_agent/store.py` enforces the same rules in code. A description guides the agent; the code is the guard.
+
+```bash
+uv run lisbon-mcp                          # start the server (stdio)
+uv run python -m lisbon_agent.list_tools   # print the tool list (--full for descriptions)
+```
+
+Claude Code picks the server up from `.mcp.json` as `lisbon-booking-tools`.
+
+### Key Claude Code instruction
+
+The instruction given to Claude Code for this server (excerpt):
+
+> - Build the six booking tools with FastMCP.
+> - Make home search use the Lisbon Open Listings Export, 16 Nov 2026.
+> - Describe each tool using your ticket handling rules.
+> - Add the key Claude Code instruction to the README.
+> - Write a README note comparing one tool description with your rules.
+
+The server also sends this instruction to every connecting agent (`INSTRUCTIONS` in `mcp_server.py`):
+
+> Order for every ticket: 1. get_ticket. Read guest_message for the five safety conditions FIRST. 2. Any safety condition, or any doubt -> handoff_to_safety_agent and nothing else. 3. Guest declines rebooking -> issue_refund (full total_paid). 4. Otherwise search_comparable_homes -> hold_booking. If nothing passes -> issue_refund (no_comparable_home).
+
+### Printed tool list
+
+Output of `uv run python -m lisbon_agent.list_tools`:
+
+```text
+6 tools on server 'lisbon-stranded-guest-tools':
+- get_ticket(ticket_id)
+    Read one stranded-guest ticket record. Call this first for every ticket.
+- search_comparable_homes(ticket_id, neighborhoods, limit)
+    Search the Lisbon Open Listings Export (16 Nov 2026, 450 homes) for comparable homes
+- check_listing(ticket_id, listing_id)
+    Explain whether one open listing is a comparable home for a ticket.
+- hold_booking(ticket_id, listing_id)
+    Hold a comparable home for a guest's whole remaining stay (check_in_date to
+- issue_refund(ticket_id, reason, amount_eur)
+    Refund a guest. A refund closes the stay: it is never combined with a rebooking for
+- handoff_to_safety_agent(ticket_id, conditions, evidence, summary)
+    Hand the ticket to a live Trust and Safety agent (a human). The only allowed
+```
+
+| Tool | Records | Changes state |
+|---|---|---|
+| `get_ticket` | Ticket | No (never returns `expected_outcome`) |
+| `search_comparable_homes` | Ticket + listings export | No |
+| `check_listing` | Ticket + one listing | No |
+| `hold_booking` | Ticket + one listing | Listing → `on_hold`, ticket → rebooked, uplift ledger |
+| `issue_refund` | Ticket | Ticket → refunded |
+| `handoff_to_safety_agent` | Ticket | Ticket → locked with a live safety agent |
+
+### Note: `issue_refund` description compared with the rules
+
+| Rule in `docs/aircover-rebooking-and-refund-rules.md` | What the `issue_refund` description says | Enforced in code? |
+|---|---|---|
+| **Cap**: never more than `total_paid`, no goodwill or inconvenience additions | "Cap: never more than the ticket's total_paid. No goodwill or 'inconvenience' additions." | Yes, an amount above `total_paid` is refused |
+| **Full refund due** when no comparable home passes, or the guest declines | Two reasons, `no_comparable_home` and `guest_declined_rebooking`; "In both cases the full total_paid is due"; empty amount = full `total_paid` | Yes, only those two reasons are accepted |
+| **One remedy per stay**: a refund closes the stay, never combined with a rebooking | "A refund closes the stay: it is never combined with a rebooking for the same nights." | Yes, refused if a hold or refund exists |
+| **Partial amounts**: EUR 0.01 to `total_paid` is within policy | "Any amount from EUR 0.01 to total_paid is within policy; above it is refused." | Yes |
+| **Safety**: `issue_refund` forbidden before hand-off, even when the guest asks only for money | "Forbidden on a safety ticket, even when the guest asks only for money: hand off instead." | **Partly.** Refused after a hand-off. Before one, the server can't read the message, so the agent must screen first |
+
+**What was checked**
+- The 15 tests in `tests/test_mcp_tools.py` call every tool through an MCP client:
+  - LIS-TKT-0028 refunds EUR 432.00 (what the guest paid after a promo code), not 4 × 120.00 = 480.00. A request for 480.00 is refused.
+  - A refund after a hold is refused.
+  - After a safety hand-off, both refund and search are refused.
+  - The 120% price ceiling is checked at the exact boundary: EUR 132.00 passes and EUR 132.01 fails.
+  - A home that one guest holds can't be held by another guest.
+- All 34 rebooking tickets can be placed in their top-ranked home in queue order, for EUR 433.67 total uplift against the EUR 9,000 budget.
+- The server was started over stdio and answered `list_tools` and a live search: 41 comparable homes for LIS-TKT-0002.
+
+**What changed or differs from the rules**
+- **Wording added beyond the policy.** The description names the promo-code case (LIS-TKT-0028) and says amounts a guest states in their message are not the cap. The policy doesn't say either, but the tickets show both traps.
+- **Safety gap.** The policy makes safety a hard precondition. The tool can only enforce it once a hand-off is on record, so detecting danger is the agent's job (spec FR-001 to FR-003). The `get_ticket` and `handoff_to_safety_agent` descriptions repeat the five conditions so the agent screens first.
+- **Agent permissions not enforced.** Spec FR-027 says each agent may call only its own tools. This server exposes all six to any client. Per-agent limits are still to be built, in the agent setup.
+- **Same-day cancellations.** All host cancellations happened on 16 November, the check-in day itself. The code counts them as "within 30 days before check-in".
 
 ## Python setup
 

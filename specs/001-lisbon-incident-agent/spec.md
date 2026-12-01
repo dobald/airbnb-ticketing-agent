@@ -238,7 +238,7 @@ An operations lead sees, for all 60 tickets, the outcome, the policy tests appli
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: `airbnb_lisbon_open_listings_2026-11-16.csv` (the 450 open listings) is referenced by the policy but not yet in the repo. Rebooking cannot be built or tested without it.]
+- ~~Open listings export missing~~ Resolved 2026-12-01: `data/airbnb_lisbon_open_listings_2026-11-16.csv` added. Every one of the 34 rebooking tickets has at least one comparable home (fewest: LIS-TKT-0013 with 7).
 - [NEEDS CLARIFICATION: For a guest who asked to be rebooked but no listing passes, is a refund issued automatically, or offered and awaited? Default: issued, to meet the midnight commitment.]
 - [NEEDS CLARIFICATION: Can the agent place an outbound phone call for `callback` tickets, or only reply in writing? Default: written reply plus a logged callback request.]
 - [NEEDS CLARIFICATION: Confirm the neighbourhood adjacency map in `research.md`.]
