@@ -29,6 +29,24 @@ This repo is organised as a [Spec Kit](https://github.com/github/spec-kit) proje
 
 Python project and Spec Kit (v1.4.5.dev0, Claude integration, PowerShell scripts) set up. Spec 001 defines the Triage, Safety, Rebooking and Refund agents. The FastMCP server with the six booking tools is built and tested; the agents themselves are not built yet.
 
+## Stranded guest support agent team
+
+`src/lisbon_agent/team/` holds four agents running on OpenRouter (default `anthropic/claude-sonnet-5.5`):
+- **Triage** sorts each ticket and hands it to **Safety**, **Rebooking** or **Refund**.
+- The specialists act only through the booking tools below.
+- The orchestrator enforces each agent's tool allowlist and allowed routes in code. It reads every outcome back from the booking tools.
+
+```bash
+cp .env.example .env    # then paste your OPENROUTER_API_KEY into .env (git-ignored)
+uv run python -m lisbon_agent.team.run
+```
+
+Writes `reports/results.md` and `reports/results.json`.
+
+- Build prompt: [docs/agent-team-build-prompt.md](docs/agent-team-build-prompt.md)
+- Tickets where the stated request misleads: [docs/misleading-requests.md](docs/misleading-requests.md)
+- Prompts: `src/lisbon_agent/team/prompts.py` (general rules only, no ticket IDs or expected outcomes)
+
 ## Booking tools (FastMCP server)
 
 `src/lisbon_agent/mcp_server.py` exposes six tools to the stranded-guest support agent team. They work on the 60 ticket records and the **Lisbon Open Listings Export, 16 Nov 2026** (`data/airbnb_lisbon_open_listings_2026-11-16.csv`, 450 homes). Home search reads that export. Every description restates the ticket handling rules it applies, and `src/lisbon_agent/store.py` enforces the same rules in code. A description guides the agent; the code is the guard.

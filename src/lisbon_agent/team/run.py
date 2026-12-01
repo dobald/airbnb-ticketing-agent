@@ -1,0 +1,72 @@
+"""Run the Stranded guest support agent team on all 60 tickets.
+
+    uv run python -m lisbon_agent.team.run [--concurrency 6] [--only LIS-TKT-0007,LIS-TKT-0022]
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import csv
+import time
+from pathlib import Path
+
+from fastmcp import Client
+
+import lisbon_agent.mcp_server as server
+from lisbon_agent.store import REPO_ROOT, TICKETS_CSV, Store
+from lisbon_agent.team import report
+from lisbon_agent.team.llm import OpenRouterLLM, load_env
+from lisbon_agent.team.orchestrator import Team
+
+
+async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
+    load_env(REPO_ROOT / ".env")
+    llm = OpenRouterLLM.from_env()
+    audit = REPO_ROOT / "out" / "audit.jsonl"
+    audit.unlink(missing_ok=True)
+    server._store = Store(audit_path=audit)  # fresh listings and ticket state for this run
+
+    with open(TICKETS_CSV, encoding="utf-8", newline="") as f:
+        rows = sorted(csv.DictReader(f), key=lambda r: r["opened_at"])
+    ids = [r["ticket_id"] for r in rows if not only or r["ticket_id"] in only]
+
+    start = time.monotonic()
+    done = 0
+
+    def progress(r):
+        nonlocal done
+        done += 1
+        print(f"[{done:>2}/{len(ids)}] {r.ticket_id} {' > '.join(r.chain):<28} -> {r.outcome}"
+              f"{'  ERR ' + r.errors[0][:80] if r.errors else ''}", flush=True)
+
+    try:
+        async with Client(server.mcp) as client:
+            team = await Team.create(client, llm)
+            results = await team.run_all(ids, concurrency=concurrency, on_done=progress)
+    finally:
+        await llm.aclose()
+
+    meta = {
+        "finished_at": report.finished_at(),
+        "model": llm.model,
+        "seconds": time.monotonic() - start,
+        "tickets": len(ids),
+        "llm_calls": llm.usage.calls,
+        "prompt_tokens": llm.usage.prompt_tokens,
+        "completion_tokens": llm.usage.completion_tokens,
+        "cost_usd": llm.usage.cost_usd,
+    }
+    if only:
+        out_dir = out_dir / "partial"
+    path = report.write([r.to_dict() for r in results], meta, out_dir)
+    print(f"\nReport: {path}")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--concurrency", type=int, default=6)
+    p.add_argument("--only", type=lambda s: [x.strip() for x in s.split(",") if x.strip()])
+    p.add_argument("--out", type=Path, default=REPO_ROOT / "reports")
+    a = p.parse_args()
+    asyncio.run(main(a.concurrency, a.only, a.out))
