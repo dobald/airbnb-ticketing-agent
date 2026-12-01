@@ -23,6 +23,7 @@ from lisbon_agent.team.orchestrator import Team
 async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
     load_env(REPO_ROOT / ".env")
     llm = OpenRouterLLM.from_env()
+    await llm.preflight()
     audit = REPO_ROOT / "out" / "audit.jsonl"
     audit.unlink(missing_ok=True)
     server._store = Store(audit_path=audit)  # fresh listings and ticket state for this run
@@ -65,7 +66,7 @@ async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--concurrency", type=int, default=6)
+    p.add_argument("--concurrency", type=int, default=3)
     p.add_argument("--only", type=lambda s: [x.strip() for x in s.split(",") if x.strip()])
     p.add_argument("--out", type=Path, default=REPO_ROOT / "reports")
     a = p.parse_args()
