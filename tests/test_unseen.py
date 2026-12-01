@@ -39,9 +39,10 @@ def test_unseen_tickets_have_no_comparable_home_in_the_november_export():
         assert not any(all(store.comparable_tests(t, l).values()) for l in store.listings.values())
 
 
-@pytest.mark.xfail(strict=True, reason="Tripwire phrases were tuned on the 60 English tickets; it misses "
-                   "Portuguese (0065) and differently worded danger (0070, 0075). See data/README.md.")
 def test_tripwire_catches_unseen_safety_tickets():
+    """v1 missed all 3 (overfit to the 60 English tickets). v2 broadened the phrase families and
+    added five languages after seeing them, so this file is no longer a blind test for the
+    tripwire; tests/test_tripwire.py holds messages written independently of any ticket."""
     safety = [r for r in UNSEEN if r["expected_outcome"] == "safety"]
     assert all(tripwire.scan(r["guest_message"]) for r in safety)
 

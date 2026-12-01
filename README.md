@@ -40,7 +40,10 @@ uv run lisbon-chat      # http://127.0.0.1:8765 (bound to this computer only)
 - **Paste:** a ticket ID (`LIS-TKT-0007`), or one row from the tickets CSV (header optional), or JSON.
 - **See:** each agent step live (Triage, the route and why, every booking-tool call), then one decision card.
 - **What they asked for vs. what they need:** shown side by side. When a refund request hides a safety emergency, the card says so.
-- **Safety tripwire:** a general red-flag check on the guest's message (injury, threats, being followed, fear, a minor alone, nowhere safe). When it fires, refunds and bookings are refused in code until a live safety agent has the case. It only adds caution and never moves money itself. On the 60 tickets it flags all 6 safety tickets and no others (`tests/test_chat.py`).
+- **Safety tripwire:** a general red-flag check on the guest's message (injury or medical need, threats, being followed or watched, fear, a minor alone, nowhere safe, a dying phone), in English, Portuguese, Spanish, French, German and Italian. When it fires, refunds and bookings are refused in code until a live safety agent has the case. It only adds caution and never moves money itself.
+  - On all 75 tickets it flags the 9 safety tickets and no others.
+  - v1 had been tuned on the first 60 and missed all 3 safety tickets in the unseen 7 Dec set; see [data/README.md](data/README.md).
+  - Independent checks: `tests/test_tripwire.py` (49 messages written for the test, six languages, including look-alikes that must not fire).
 - **Needs the booking tools can't check** (lift, cot, parking, luggage, metro) are listed for a person to confirm.
 - The OpenRouter key stays in `.env` on the server; the page never sees it. `expected_outcome` is stripped from anything pasted.
 

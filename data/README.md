@@ -25,7 +25,7 @@ The 15 unseen tickets were not used to write any prompt, rule or tripwire phrase
 
 **1. No listings for December.** The listings export only covers dates up to 30 November, and these stays start on 7–8 December. So **none of the 15 has a comparable home** (the dates test fails for every listing). The 8 tickets labelled `rebooking` can't be rebooked with this data, and the Rebooking agent would refund them as `no_comparable_home`. Fix: a listings export covering 7–11 December.
 
-**2. The safety tripwire misses all 3 safety tickets.** Its phrases were tuned on the 60 English incident tickets.
+**2. The first safety tripwire (v1) missed all 3 safety tickets.** Its phrases were tuned on the 60 English incident tickets. **Fixed in v2:** it now matches families of phrasings rather than exact phrases, covers all six guest languages (en, pt, es, fr, de, it), and adds two combination rules (alone + dark, locked out + nowhere to wait). v2 catches 9/9 safety tickets across all 75 with no false positives. Because v2 was written after reading these 3 messages, this file is no longer a blind test for the tripwire. `tests/test_tripwire.py` adds 29 danger messages and 20 everyday look-alikes, written independently of any ticket, in all six languages. v1's misses:
 
 | Ticket | Asks for | Danger described | Why the tripwire misses it |
 |---|---|---|---|
