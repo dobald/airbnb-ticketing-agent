@@ -29,6 +29,12 @@ This repo is organised as a [Spec Kit](https://github.com/github/spec-kit) proje
 
 Python project and Spec Kit (v1.4.5.dev0, Claude integration, PowerShell scripts) set up. Spec 001 defines the Triage, Safety, Rebooking and Refund agents. The FastMCP server with the six booking tools is built and tested; the agents themselves are not built yet.
 
+## Presentation
+
+[docs/deck/index.html](docs/deck/index.html) is a 13-slide deck: the problem, how tickets reach the right agent, how it's built, results, key insights and what's next.
+- **Opening it:** open the file in a browser, or run `python -m http.server -d docs 8766` and go to `/deck/`. Arrow keys move between slides.
+- **Storyboard and key insights:** [docs/deck/storyboard.md](docs/deck/storyboard.md).
+
 ## Support chat window
 
 A local page where a support lead pastes a guest ticket and watches the agent team decide: **Bed held**, **Refund issued**, **Handed to a real person**, or **Sent to the human queue**.

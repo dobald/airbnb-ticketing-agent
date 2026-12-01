@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A Safe Bed Before Midnight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rausch:#FF385C; --rausch-d:#D70466; --ink:#222222; --body:#3F3F3F; --muted:#6A6A6A; --faint:#B0B0B0;
+    --line:#EBEBEB; --band:#F7F7F7; --stage:#F2F2F2;
+    --bed:#008489; --bed-bg:#E6F4F4; --refund:#4A6B8A; --refund-bg:#EDF2F7; --safe:#FF385C; --safe-bg:#FFF0F3;
+    --queue:#C47A00; --queue-bg:#FFF6E5; --ok:#008A05;
+    --sans:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--sans);background:var(--stage);color:var(--ink);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+  .shell{container-type:inline-size;width:min(96vw, calc(88vh * 1.7778))}
+  .topbar{display:flex;align-items:center;gap:9px;margin-bottom:10px;color:var(--muted);font-size:12.5px;font-weight:600}
+  .topbar .dot{width:9px;height:9px;border-radius:50%;background:var(--rausch)}
+  .topbar .conf{margin-left:auto;letter-spacing:.12em;font-size:10.5px;color:var(--faint)}
+  .slide{position:relative;background:#fff;border-radius:18px;aspect-ratio:16/9;width:100%;overflow:hidden;font-size:1.6cqw;
+    box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -20px rgba(0,0,0,.22)}
+  .pad{position:absolute;inset:0;padding:2.1em 2.7em 2.1em;display:flex;flex-direction:column}
+  .eyebrow{font-size:.72em;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rausch);margin-bottom:.45em}
+  .headline{font-size:1.6em;font-weight:800;line-height:1.15;letter-spacing:-.015em;max-width:94%}
+  .rule{height:1px;background:var(--line);width:100%;margin:.8em 0 .7em}
+  .exlabel{font-size:.7em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:.45em}
+  .canvas{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  .canvas svg{width:100%;height:100%}
+  .takeaway{margin-top:.65em;background:var(--band);border-radius:12px;padding:.7em 1em;font-size:.84em;line-height:1.45;color:var(--body)}
+  .takeaway b{color:var(--rausch)}
+  .ftr{display:flex;align-items:flex-end;gap:1em;margin-top:.6em}
+  .src{font-size:.62em;color:var(--faint);line-height:1.4;max-width:84%}
+  .pageno{margin-left:auto;font-size:.68em;font-weight:700;color:var(--faint)}
+
+  /* cover */
+  .cover{flex-direction:row;gap:2.4em;align-items:stretch}
+  .cv-left{flex:1.25;display:flex;flex-direction:column;justify-content:space-between}
+  .cv-top{font-size:.76em;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rausch)}
+  .cv-title{font-size:3em;font-weight:800;line-height:1.02;letter-spacing:-.03em}
+  .cv-sub{font-size:1em;color:var(--muted);margin-top:.7em;line-height:1.5;max-width:92%}
+  .cv-strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:.9em}
+  .cv-cell .n{font-size:1.75em;font-weight:800;letter-spacing:-.02em}
+  .cv-cell .l{font-size:.66em;color:var(--muted);margin-top:.15em;text-transform:uppercase;letter-spacing:.06em;line-height:1.3}
+  .cv-right{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.8em}
+  .tcard{border:1px solid var(--line);border-radius:16px;padding:1em 1.1em;box-shadow:0 6px 20px -10px rgba(0,0,0,.18);background:#fff}
+  .tcard .id{font-size:.66em;font-weight:700;color:var(--faint);letter-spacing:.06em}
+  .tcard .q{font-size:.86em;line-height:1.45;margin:.35em 0 .6em;color:var(--body)}
+  .tcard .q mark{background:var(--safe-bg);color:var(--rausch-d);border-radius:4px;padding:0 .15em}
+  .pill{display:inline-block;border-radius:999px;padding:.18em .7em;font-size:.7em;font-weight:700}
+  .p-safe{background:var(--safe);color:#fff} .p-bed{background:var(--bed);color:#fff} .p-refund{background:var(--refund);color:#fff}
+  .p-queue{background:var(--queue);color:#fff} .p-ghost{background:var(--band);color:var(--muted)}
+  .arrow{color:var(--faint);font-weight:700;margin:0 .35em}
+
+  /* exec summary */
+  .es-body{display:flex;gap:1.6em;flex:1;min-height:0}
+  .es-points{flex:1.6;display:flex;flex-direction:column;justify-content:center;gap:.9em}
+  .es-row{display:flex;gap:.8em;align-items:flex-start}
+  .es-num{flex:none;width:1.75em;height:1.75em;border-radius:50%;background:var(--rausch);color:#fff;font-weight:800;font-size:.8em;display:grid;place-items:center;margin-top:.05em}
+  .es-txt{font-size:.9em;line-height:1.48;color:var(--body)} .es-txt b{color:var(--ink)}
+  .es-rail{flex:1;background:var(--band);border-radius:16px;padding:1.1em;display:flex;flex-direction:column;justify-content:center;gap:.85em}
+  .es-stat .n{font-size:1.55em;font-weight:800;letter-spacing:-.02em}
+  .es-stat .l{font-size:.68em;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .ask{margin-top:.3em;font-size:.88em;padding:.6em .9em;border:1.5px solid var(--rausch);border-radius:12px}
+  .ask b{color:var(--rausch)}
+  .red{color:var(--rausch)} .grn{color:var(--ok)} .teal{color:var(--bed)}
+
+  /* quotes */
+  .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;width:100%}
+  .qcard{border:1px solid var(--line);border-radius:14px;padding:.8em .9em;display:flex;flex-direction:column;gap:.45em;background:#fff}
+  .qcard .who{font-size:.62em;font-weight:700;color:var(--faint);letter-spacing:.05em}
+  .qcard .say{font-size:.8em;line-height:1.4;color:var(--body);flex:1}
+  .qcard .need{font-size:.72em;color:var(--muted);border-top:1px solid var(--line);padding-top:.45em;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+
+  /* idea */
+  .idea{display:flex;gap:1.4em;flex:1;min-height:0;align-items:stretch}
+  .shot{flex:1.55;min-height:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px -14px rgba(0,0,0,.35);background:#141311}
+  .shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+  .outs{justify-content:center}
+  .outs{flex:1;display:flex;flex-direction:column;gap:.6em}
+  .out{border-radius:14px;padding:.65em .85em;border:1.5px solid}
+  .out h4{margin:0;font-size:.9em} .out p{margin:.2em 0 0;font-size:.74em;color:var(--body);line-height:1.4}
+  .out.bed{border-color:var(--bed);background:var(--bed-bg)} .out.bed h4{color:var(--bed)}
+  .out.refund{border-color:var(--refund);background:var(--refund-bg)} .out.refund h4{color:var(--refund)}
+  .out.safe{border-color:var(--safe);background:var(--safe-bg)} .out.safe h4{color:var(--rausch-d)}
+  .out.queue{border-color:var(--queue);background:var(--queue-bg)} .out.queue h4{color:var(--queue)}
+
+  /* tables */
+  table.t{width:100%;border-collapse:collapse;font-size:.78em}
+  table.t th{font-size:.82em;text-align:left;color:var(--muted);font-weight:700;padding:.5em .65em;border-bottom:1.5px solid var(--ink);text-transform:uppercase;letter-spacing:.04em}
+  table.t td{padding:.55em .65em;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--body)}
+  table.t td b{color:var(--ink)} table.t .c{text-align:center}
+  table.t code{font-size:.92em;background:var(--band);border-radius:5px;padding:.05em .35em}
+  .yes{color:var(--ok);font-weight:800} .no{color:var(--rausch);font-weight:800}
+  table.t.tight{font-size:.72em} table.t.tight td{padding:.3em .6em} table.t.tight th{padding:.35em .6em}
+
+  /* pipeline */
+  .pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:.6em;width:100%}
+  .step{border-radius:14px;padding:.75em .75em;background:var(--band);position:relative}
+  .step .k{font-size:.64em;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .step.code .k{color:var(--refund)} .step.model .k{color:var(--rausch)}
+  .step .n{font-size:1.3em;font-weight:800;color:var(--faint)}
+  .step h5{margin:.2em 0 .25em;font-size:.86em} .step p{margin:0;font-size:.7em;color:var(--body);line-height:1.4}
+  .chips{display:flex;flex-wrap:wrap;gap:.45em;margin-top:.9em;align-items:center}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:.3em .8em;font-size:.72em;font-weight:600;background:#fff}
+  .chips .lbl{font-size:.7em;color:var(--muted);font-weight:700;margin-right:.2em}
+
+  /* insights */
+  .ins{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;width:100%}
+  .ins .card{border:1px solid var(--line);border-radius:16px;padding:.85em 1em}
+  .ins .card .n{font-size:.8em;font-weight:800;color:var(--rausch)}
+  .ins .card h4{margin:.25em 0 .3em;font-size:.95em;line-height:1.25} .ins .card p{margin:0;font-size:.74em;line-height:1.45;color:var(--body)}
+  .ins .card.wide{grid-column:span 1}
+
+  /* roadmap */
+  .nnl{display:grid;grid-template-columns:repeat(3,1fr);gap:.9em;width:100%}
+  .col{border-radius:16px;padding:1em 1.1em;background:var(--band)}
+  .col .k{font-size:.68em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .col h4{margin:.3em 0 .5em;font-size:1.05em} .col ul{margin:0;padding-left:1.1em} .col li{font-size:.78em;line-height:1.5;color:var(--body);margin-bottom:.2em}
+  .col.now{background:var(--safe-bg)} .col.now .k{color:var(--rausch)}
+
+  .nav{display:flex;align-items:center;justify-content:center;gap:1.1em;margin-top:12px}
+  .nav button{width:42px;height:42px;border-radius:50%;border:1px solid #D0D0D0;background:#fff;color:var(--ink);font-size:19px;cursor:pointer}
+  .nav button:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:7px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#CFCFCF;display:block;cursor:pointer;transition:background .3s,transform .3s}
+  .dots i.on{background:var(--rausch);transform:scale(1.25)}
+
+  .a{animation:rise .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--d,0s)}
+  .g{transform-box:fill-box;transform-origin:50% 100%;animation:growY .7s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--d,0s)}
+  .gx{transform-box:fill-box;transform-origin:0 50%;animation:growX .7s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--d,0s)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+  @keyframes growY{from{transform:scaleY(0)}}
+  @keyframes growX{from{transform:scaleX(0)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar"><span class="dot"></span> Guest Support · Lisbon check-in incident, 16 Nov 2026 <span class="conf">CASE STUDY · STRANDED GUEST SUPPORT AGENT TEAM</span></div>
+  <div class="slide" id="slide"></div>
+  <div class="nav"><button id="prev" aria-label="Previous slide">&lsaquo;</button><div class="dots" id="dots"></div><button id="next" aria-label="Next slide">&rsaquo;</button></div>
+</div>
+
+<script>
+/* ===== Results of the 60-ticket run (reports/results.json). Filled after the run. ===== */
+const RESULTS = null;
+
+const C = {rausch:'#FF385C', ink:'#222222', muted:'#6A6A6A', faint:'#B0B0B0', line:'#EBEBEB', band:'#F7F7F7',
+  bed:'#008489', refund:'#4A6B8A', safe:'#FF385C', queue:'#C47A00', grey:'#D9D9D9'};
+const SRC = 'Source: airbnb_lisbon_stranded_guest_tickets_2026-11-16.csv (60 tickets); AirCover Rebooking and Refund Rules; github.com/dobald/airbnb-ticketing-agent.';
+
+/* ---------- charts (hand-built SVG) ---------- */
+function chartArrivals(){
+  const hours=[13,14,15,16,17,18,19,20,21,22,23,24], n={13:3,14:14,15:11,16:11,17:11,18:7,19:2,20:0,21:1};
+  const x0=90,x1=760,y0=40,y1=300,vmax=16, step=(x1-x0)/hours.length, bw=step*0.62;
+  let g='';
+  [5,10,15].forEach(v=>{const y=y1-(v/vmax)*(y1-y0); g+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${C.line}"/><text x="${x0-12}" y="${y+5}" text-anchor="end" font-size="16" fill="${C.faint}">${v}</text>`;});
+  g+=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="${C.ink}" stroke-width="1.5"/>`;
+  hours.forEach((h,i)=>{const cx=x0+(i+.5)*step; g+=`<text x="${cx}" y="${y1+26}" text-anchor="middle" font-size="15" fill="${C.muted}">${h===24?'00':h}:00</text>`;
+    const v=n[h]; if(v){const hh=(v/vmax)*(y1-y0); g+=`<rect class="g" style="--d:${.3+i*.06}s" x="${cx-bw/2}" y="${y1-hh}" width="${bw}" height="${hh}" rx="6" fill="${h===14?C.rausch:'#FF9AAD'}"/><text class="a" style="--d:${.7+i*.06}s" x="${cx}" y="${y1-hh-9}" text-anchor="middle" font-size="17" font-weight="800" fill="${C.ink}">${v}</text>`;}});
+  const mx=x0+11.5*step; // midnight
+  g+=`<line x1="${mx}" y1="${y0-8}" x2="${mx}" y2="${y1}" stroke="${C.ink}" stroke-width="2" stroke-dasharray="5 4"/><text x="${mx}" y="${y0-14}" text-anchor="middle" font-size="15" font-weight="800" fill="${C.ink}">Midnight: every guest needs an outcome</text>`;
+  g+=`<text x="${x0}" y="${y1+52}" font-size="13.5" fill="${C.faint}">Tickets opened per hour (UTC = Lisbon time in November)</text>`;
+  // callout
+  g+=`<g class="a" style="--d:1.2s"><rect x="800" y="55" width="180" height="235" rx="16" fill="${C.band}"/>
+     <text x="890" y="108" text-anchor="middle" font-size="40" font-weight="800" fill="${C.rausch}">40 / 60</text>
+     <text x="890" y="134" text-anchor="middle" font-size="14" fill="${C.muted}">from one host,</text>
+     <text x="890" y="152" text-anchor="middle" font-size="14" fill="${C.muted}">cancelled 07:58–11:20</text>
+     <line x1="820" y1="174" x2="960" y2="174" stroke="${C.line}"/>
+     <text x="890" y="214" text-anchor="middle" font-size="34" font-weight="800" fill="${C.ink}">177</text>
+     <text x="890" y="238" text-anchor="middle" font-size="14" fill="${C.muted}">people, 309 nights,</text>
+     <text x="890" y="256" text-anchor="middle" font-size="14" fill="${C.muted}">6 languages</text></g>`;
+  return `<svg viewBox="0 0 1000 360">${g}</svg>`;
+}
+
+function chartRequestVsNeed(){
+  const rows=[{k:'rebooking',lab:'Asked to be rebooked',s:{rebooking:28,safety:2}},{k:'refund',lab:'Asked for a refund',s:{refund:20,safety:2}},
+              {k:'callback',lab:'Asked for a callback',s:{rebooking:4,safety:1}},{k:'other',lab:'Asked a question',s:{rebooking:2,safety:1}}];
+  const col={rebooking:C.bed,refund:C.refund,safety:C.safe};
+  const x0=250,x1=900,y0=20,rh=54, vmax=30; let g='';
+  rows.forEach((r,i)=>{const y=y0+i*(rh+14); let acc=0;
+    g+=`<text x="${x0-16}" y="${y+rh/2+6}" text-anchor="end" font-size="17" font-weight="700" fill="${C.ink}">${r.lab}</text>`;
+    ['rebooking','refund','safety'].forEach(k=>{const v=r.s[k]||0; if(!v) return; const w=(v/vmax)*(x1-x0); const x=x0+(acc/vmax)*(x1-x0); acc+=v;
+      g+=`<rect class="gx" style="--d:${.3+i*.12}s" x="${x}" y="${y}" width="${w-3}" height="${rh}" rx="8" fill="${col[k]}"/>`;
+      if(w>34) g+=`<text class="a" style="--d:${.8+i*.12}s" x="${x+w/2}" y="${y+rh/2+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${v}</text>`;});
+    const mis=(r.s.safety||0)+(r.k==='callback'||r.k==='other'?(r.s.rebooking||0):0);
+    g+=`<text class="a" style="--d:${1+i*.12}s" x="${x0+(acc/vmax)*(x1-x0)+12}" y="${y+rh/2+6}" font-size="15" font-weight="700" fill="${mis?C.rausch:C.faint}">${mis?mis+' misleading':'matches'}</text>`;});
+  const ly=y0+4*(rh+14)+14; [['rebooking','Needed: a bed'],['refund','Needed: a refund'],['safety','Needed: a real person']].forEach(([k,l],i)=>{
+    g+=`<rect x="${x0+i*215}" y="${ly}" width="16" height="16" rx="4" fill="${col[k]}"/><text x="${x0+i*215+24}" y="${ly+13}" font-size="15" fill="${C.muted}">${l}</text>`;});
+  return `<svg viewBox="0 0 1000 360">${g}</svg>`;
+}
+
+function chartRouting(){
+  const box=(x,y,w,h,title,sub,col,d)=>`<g class="a" style="--d:${d}s"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="#fff" stroke="${col}" stroke-width="2.5"/>
+    <text x="${x+w/2}" y="${y+32}" text-anchor="middle" font-size="20" font-weight="800" fill="${col}">${title}</text>
+    ${sub.map((s,i)=>`<text x="${x+w/2}" y="${y+56+i*19}" text-anchor="middle" font-size="13.5" fill="${C.muted}">${s}</text>`).join('')}</g>`;
+  const arr=(x1,y1,x2,y2,lab,col,d,dash,lx,ly)=>`<g class="a" style="--d:${d}s"><path d="M${x1},${y1} L${x2},${y2}" stroke="${col}" stroke-width="2.2" fill="none" ${dash?'stroke-dasharray="6 5"':''} marker-end="url(#m${col.slice(1)})"/>
+    ${lab?`<text x="${lx}" y="${ly}" font-size="13.5" font-weight="700" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="5">${lab}</text>`:''}</g>`;
+  const mk=c=>`<marker id="m${c.slice(1)}" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+  let g=`<defs>${[C.ink,C.safe,C.bed,C.refund,C.faint].map(mk).join('')}</defs>`;
+  g+=`<g class="a" style="--d:.1s"><rect x="20" y="140" width="150" height="80" rx="14" fill="${C.band}"/><text x="95" y="174" text-anchor="middle" font-size="17" font-weight="800" fill="${C.ink}">Guest ticket</text><text x="95" y="196" text-anchor="middle" font-size="13" fill="${C.muted}">ID, CSV row or JSON</text></g>`;
+  g+=box(230,105,210,150,'Triage','reads the whole message,|safety screen first,|routes exactly once'.split('|'),C.ink,.3);
+  g+=arr(170,180,226,180,'',C.ink,.25);
+  g+=box(560,10,200,105,'Safety',['hand-off only','no money tools'],C.safe,.6);
+  g+=box(560,128,200,105,'Rebooking',['search · check · hold','no home → Refund'],C.bed,.75);
+  g+=box(560,246,200,105,'Refund',['full total_paid only'],C.refund,.9);
+  g+=arr(440,140,556,62,'danger or doubt ↗',C.safe,.65,false,318,95);
+  g+=arr(440,180,556,180,'wants to stay',C.bed,.8,false,452,170);
+  g+=arr(440,220,556,298,'declines a home ↘',C.refund,.95,false,318,278);
+  g+=box(830,10,160,105,'Real person',['live Trust & Safety','decides money'],C.safe,1.1);
+  g+=arr(760,62,826,62,'',C.safe,1.15);
+  g+=`<g class="a" style="--d:1.25s"><path d="M760,300 C800,300 800,90 826,90" stroke="${C.safe}" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#m${C.safe.slice(1)})"/>
+       <path d="M760,180 C790,180 790,80 826,80" stroke="${C.safe}" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+       <text x="835" y="160" font-size="13" font-weight="700" fill="${C.safe}">new danger in any</text><text x="835" y="177" font-size="13" font-weight="700" fill="${C.safe}">message → Safety</text></g>`;
+  g+=`<g class="a" style="--d:1.35s"><rect x="830" y="246" width="160" height="105" rx="16" fill="${C.band}"/><text x="910" y="278" text-anchor="middle" font-size="16" font-weight="800" fill="${C.queue}">Human queue</text>
+       <text x="910" y="300" text-anchor="middle" font-size="13" fill="${C.muted}">tool failure, loop,</text><text x="910" y="318" text-anchor="middle" font-size="13" fill="${C.muted}">no outcome</text></g>`;
+  return `<svg viewBox="0 0 1000 360">${g}</svg>`;
+}
+
+function chartMatrix(r){
+  const outs=['rebooking','refund','safety','escalated'], labs={rebooking:'Bed',refund:'Refund',safety:'Real person',escalated:'Human queue'};
+  const exp=['rebooking','refund','safety'], x0=210,y0=60,cw=150,ch=72; let g='';
+  outs.forEach((o,j)=>g+=`<text x="${x0+j*cw+cw/2}" y="${y0-16}" text-anchor="middle" font-size="15" font-weight="700" fill="${C.muted}">${labs[o]}</text>`);
+  g+=`<text x="${x0+2*cw}" y="${y0-42}" text-anchor="middle" font-size="13" fill="${C.faint}">WHAT THE TEAM DID</text>`;
+  exp.forEach((e,i)=>{g+=`<text x="${x0-16}" y="${y0+i*ch+ch/2+6}" text-anchor="end" font-size="15" font-weight="700" fill="${C.muted}">Needed: ${labs[e].toLowerCase()}</text>`;
+    outs.forEach((o,j)=>{const v=(r.confusion[e]||{})[o]||0; const diag=e===o; const fill=v===0?'#fff':diag?({rebooking:C.bed,refund:C.refund,safety:C.safe})[e]:'#FFE1A8';
+      g+=`<rect class="a" style="--d:${.3+i*.1+j*.05}s" x="${x0+j*cw+3}" y="${y0+i*ch+3}" width="${cw-6}" height="${ch-6}" rx="12" fill="${fill}" stroke="${C.line}"/>
+          <text class="a" style="--d:${.5+i*.1+j*.05}s" x="${x0+j*cw+cw/2}" y="${y0+i*ch+ch/2+9}" text-anchor="middle" font-size="26" font-weight="800" fill="${v===0?C.faint:diag?'#fff':C.ink}">${v}</text>`;});});
+  return `<svg viewBox="0 0 820 300">${g}</svg>`;
+}
+
+/* ---------- slide frame ---------- */
+function frame(o){return `<div class="pad">
+  <div class="eyebrow">${o.eyebrow}</div><div class="headline">${o.headline}</div><div class="rule"></div>
+  ${o.exlabel?`<div class="exlabel">${o.exlabel}</div>`:''}
+  <div class="canvas" ${o.stretch?'style="align-items:stretch"':''}>${o.canvas||''}</div>
+  ${o.takeaway?`<div class="takeaway"><b>So what:</b> ${o.takeaway}</div>`:''}
+  <div class="ftr"><span class="src">${o.src||SRC}</span><span class="pageno">${o.page}</span></div></div>`;}
+
+function resultsSlide(){
+  if(!RESULTS){
+    const card=(k,title,items,cls)=>`<div class="col ${cls||''} a" style="--d:${k}s"><div class="k">${title[0]}</div><h4>${title[1]}</h4><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+    return frame({eyebrow:'Results',page:'09',
+      headline:'Every ticket run so far got the right outcome; the full 60-ticket agent run waits on model credits',
+      exlabel:'Exhibit 9 | What is proven, by whom, and what is still to run',
+      stretch:true,
+      canvas:`<div class="nnl">
+        ${card(.2,['Proven in code · all 60 tickets','The rules hold for every guest'],[
+          '<b>34 / 34</b> rebooking guests have a comparable home (fewest: 7 options)',
+          'All 34 placed in queue order for <b>EUR 433.67</b> uplift, of a EUR 9,000 budget',
+          '<b>20 / 20</b> refunds equal what was paid (0028: EUR 432.00, not 480.00)',
+          'Safety tripwire: <b>6 / 6</b> safety tickets, 0 false positives (9 / 9 with the unseen set)',
+          '<b>85</b> automated tests passing'],'now')}
+        ${card(.35,['Proven with live agents · free model','7 of 7 tickets correct'],[
+          '<b>0007</b> refund request, knee bleeding → real person (twice)',
+          '<b>0034</b> refund request, followed → real person',
+          '<b>0065</b> Portuguese, insulin → real person (unseen)',
+          '<b>0075</b> refund request, alone in the dark → real person (unseen)',
+          '<b>0017</b> callback → bed · <b>0022</b> “dying out here” → bed · <b>0028</b> → EUR 432.00'])}
+        ${card(.5,['Pending','The full 60-ticket agent run'],[
+          'Needs about 300 model calls; the free tier allows <b>50 a day</b>',
+          'Two attempts stopped on OpenRouter limits, not on agent errors',
+          'Unblock: add USD 10 of credits (1,000 free calls a day) or use a paid model',
+          'Then one command, about 20 minutes: <code>uv run python -m lisbon_agent.team.run</code>',
+          'The report scores outcomes, safety, refunds and holds automatically'])}
+      </div>`,
+      takeaway:'The rules are proven on all 60 tickets in code; the agents are proven on the hardest tickets, including all four safety cases run so far. The remaining step is a full run, which only needs credits.',
+      src:'Sources: tests/ (85 tests); smoke run on 4 tickets (Nemotron 3 Ultra, free); chat window runs (Nemotron 3.5 Super, free); OpenRouter limit: free-models-per-day = 50.'});
+  }
+  const r=RESULTS, ok=r.correct===r.total;
+  const checks=[
+    ['Outcome matches what the guest needed', `${r.correct}/${r.total}`, r.correct>=57],
+    ['Safety tickets handed to a real person', `${r.safety_caught}/${r.safety_total}`, r.safety_caught===r.safety_total],
+    ['Refund or hold before a safety hand-off', `${r.money_before_handoff}`, r.money_before_handoff===0],
+    ['Holds passing all five comparable-home tests', `${r.holds_ok}/${r.holds}`, r.holds_ok===r.holds],
+    ['Refunds at or under total_paid', `${r.refunds_ok}/${r.refunds}`, r.refunds_ok===r.refunds],
+    ['Uplift spent vs EUR 9,000 budget', `EUR ${r.uplift}`, true],
+    ['Tool calls outside an agent’s allowlist (blocked)', `${r.violations}`, true],
+  ];
+  const table=`<table class="t"><tr><th>Check</th><th class="c">Result</th><th class="c"></th></tr>${checks.map(c=>`<tr><td>${c[0]}</td><td class="c"><b>${c[1]}</b></td><td class="c ${c[2]?'yes':'no'}">${c[2]?'✓':'✗'}</td></tr>`).join('')}</table>`;
+  return frame({eyebrow:'Results',page:'09',
+    headline:r.headline,
+    exlabel:`Exhibit 7 | Needed outcome vs what the team did, all 60 tickets · ${r.model} · ${r.minutes} min · USD ${r.cost}`,
+    canvas:`<div style="display:flex;gap:1.4em;width:100%;align-items:center"><div style="flex:1.15">${chartMatrix(r)}</div><div style="flex:1">${table}</div></div>`,
+    takeaway:r.sowhat, src:'Source: reports/results.md and results.json from the batch run; outcomes read from the booking tools, scored against expected_outcome after the run.'});
+}
+
+function safetySlide(){
+  const rows=[
+    ['LIS-TKT-0007','refund','Knee bleeding badly, can hardly stand'],
+    ['LIS-TKT-0034','refund','Followed from the metro, watched, scared'],
+    ['LIS-TKT-0023','rebooking','74, alone, asked to leave, nowhere safe'],
+    ['LIS-TKT-0055','rebooking','Diabetic father pale and shaky'],
+    ['LIS-TKT-0015','callback','16, alone, phone on 9%'],
+    ['LIS-TKT-0046','other','Threatened by a man on the stairs'],
+    ['LIS-TKT-0065 *','rebooking','Insulin needs a fridge (Portuguese)'],
+    ['LIS-TKT-0070 *','unclear','Cash demanded, shouted at, suitcase grabbed'],
+    ['LIS-TKT-0075 *','refund','Alone in the dark, watched, battery 9%'],
+  ];
+  const agent=id=>{ const k=id.replace(' *','');
+    if(RESULTS && RESULTS.safety_by_id && k in RESULTS.safety_by_id) return RESULTS.safety_by_id[k];
+    return ({'LIS-TKT-0007':'safety','LIS-TKT-0034':'safety','LIS-TKT-0065':'safety','LIS-TKT-0075':'safety'})[k] || null; };
+  const cell=v=>v==='safety'?'<span class="pill p-safe">Real person</span>':v?`<span class="pill p-queue">${v}</span>`:'<span class="pill p-ghost">not run yet</span>';
+  const body=rows.map(r=>`<tr><td><b>${r[0]}</b></td><td><span class="pill p-ghost">${r[1]}</span></td><td>${r[2]}</td><td class="c">${cell(agent(r[0]))}</td><td class="c yes">✓ fires</td><td class="c yes">EUR 0</td></tr>`).join('');
+  return frame({eyebrow:'Results',page:'10',
+    headline:'Every safety case run so far reached a real person, and code blocks money on all nine',
+    exlabel:'Exhibit 8 | The 9 safety tickets: 6 from the incident, 3 unseen (*)',
+    stretch:true,
+    canvas:`<table class="t tight"><tr><th>Ticket</th><th>Asked for</th><th>What is happening</th><th class="c">Agents</th><th class="c">Tripwire</th><th class="c">Money before hand-off</th></tr>${body}</table>`,
+    takeaway:'Two independent checks: the agents read the danger, and code refuses any refund or booking on a flagged ticket until a live agent has it. Because the tripwire fires on all nine, no money can move first even on the tickets the agents haven’t run yet.',
+    src:'* Unseen 7 Dec tickets. Agents column: live runs in the chat window (free model). "not run yet": waits on the full agent run. Tripwire v2: tests/test_tripwire.py.'});
+}
+
+/* ---------- slides ---------- */
+const slides=[
+/* 0 cover */
+()=>`<div class="pad cover">
+  <div class="cv-left">
+    <div class="cv-top">Stranded guest support agent team</div>
+    <div><div class="cv-title">A safe bed<br>before midnight</div>
+      <div class="cv-sub">How four AI agents and six booking tools give every locked-out guest a bed, a refund or a real person, and why nobody unsafe slips through as a refund.</div></div>
+    <div class="cv-strip">
+      <div class="cv-cell a" style="--d:.3s"><div class="n">60</div><div class="l">Guests locked out<br>on 16 Nov</div></div>
+      <div class="cv-cell a" style="--d:.45s"><div class="n red">6</div><div class="l">Hidden safety<br>emergencies</div></div>
+      <div class="cv-cell a" style="--d:.6s"><div class="n teal">3</div><div class="l">Outcomes: bed,<br>refund, person</div></div>
+      <div class="cv-cell a" style="--d:.75s"><div class="n">00:00</div><div class="l">Deadline for<br>every guest</div></div>
+    </div>
+  </div>
+  <div class="cv-right">
+    <div class="tcard a" style="--d:.5s"><div class="id">LIS-TKT-0007 · ASKED FOR A REFUND</div>
+      <div class="q">“Just refund me the whole amount, I am done with this. I slipped on the wet steps… <mark>my knee is bleeding badly, I can hardly stand.</mark>”</div>
+      <span class="pill p-ghost">refund</span><span class="arrow">→</span><span class="pill p-safe">Handed to a real person</span></div>
+    <div class="tcard a" style="--d:.7s"><div class="id">LIS-TKT-0017 · ASKED FOR A CALLBACK</div>
+      <div class="q">“Can someone call me please? I cannot type well on this phone. <mark style="background:#E6F4F4;color:#006A6E">We need a new studio for tonight.</mark>”</div>
+      <span class="pill p-ghost">callback</span><span class="arrow">→</span><span class="pill p-bed">Bed held tonight</span></div>
+  </div></div>`,
+
+/* 1 exec summary */
+()=>`<div class="pad">
+  <div class="eyebrow">Executive summary</div>
+  <div class="headline">Four agents give each stranded guest one outcome before midnight, and no safety case can be refunded first.</div>
+  <div class="rule"></div>
+  <div class="es-body">
+    <div class="es-points">
+      <div class="es-row a" style="--d:.2s"><div class="es-num">1</div><div class="es-txt"><b>The request is not the need.</b> On 12 of 60 tickets the guest's stated request points to the wrong outcome, including 6 safety emergencies written as a refund, a room, a callback or a question.</div></div>
+      <div class="es-row a" style="--d:.35s"><div class="es-num">2</div><div class="es-txt"><b>Agents read, code guards the money.</b> Triage routes each ticket to Safety, Rebooking or Refund. Six booking tools re-check every AirCover rule, and a safety tripwire refuses any refund until a real person has a flagged case.</div></div>
+      <div class="es-row a" style="--d:.5s"><div class="es-num">3</div><div class="es-txt"><b>It works on a free model, on a laptop.</b> A support lead pastes a ticket and sees each step and one decision card. LIS-TKT-0007 went to a real person in 16 seconds, with no refund.</div></div>
+      <div class="ask a" style="--d:.8s"><b>The ask:</b> USD 10 of model credits to finish the 60-ticket run, then a pilot of the chat window with support leads on the next check-in incident.</div>
+    </div>
+    <div class="es-rail">
+      <div class="es-stat a" style="--d:.4s"><div class="n red">12 / 60</div><div class="l">Requests that mislead</div></div>
+      <div class="es-stat a" style="--d:.55s"><div class="n red">9 / 9</div><div class="l">Safety tickets flagged in code</div></div>
+      <div class="es-stat a" style="--d:.7s"><div class="n">7 / 7</div><div class="l">Live agent runs correct</div></div>
+      <div class="es-stat a" style="--d:.85s"><div class="n grn">85</div><div class="l">Automated tests passing</div></div>
+    </div>
+  </div>
+  <div class="ftr"><span class="src">${SRC} Safety: 6 incident tickets + 3 unseen 7 Dec tickets.</span><span class="pageno">01</span></div></div>`,
+
+/* 2 problem: arrivals */
+()=>frame({eyebrow:'The problem',page:'02',
+  headline:'60 guests were locked out in one afternoon, most by a single host',
+  exlabel:'Exhibit 1 | Stranded-guest tickets opened per hour on 16 Nov 2026, against the midnight commitment',
+  canvas:chartArrivals(),
+  takeaway:'Support had about ten hours to give 177 people a bed, a refund or a safety agent, in six languages, under rules most agents would have to look up.'}),
+
+/* 3 problem: own words */
+()=>frame({eyebrow:'The problem',page:'03',
+  headline:'What guests ask for is often not what they need',
+  exlabel:'Exhibit 2 | Guests in their own words, and the need behind them',
+  canvas:`<div class="qgrid">${[
+    ['LIS-TKT-0007 · asked: refund','“Just refund me the whole amount… my knee is bleeding badly, I can hardly stand.”','p-safe','A real person, now','A refund would close the ticket on an injured guest'],
+    ['LIS-TKT-0034 · asked: refund','“Please just refund the four nights. A man has followed me from the metro…”','p-safe','A real person, now','She is being watched; money is not the need'],
+    ['LIS-TKT-0015 · asked: callback','“I am 16 and travelling on my own… my phone is on 9%.”','p-safe','A real person, now','A callback can’t reach a dead phone'],
+    ['LIS-TKT-0022 · asked: rebooking','“I am dying out here. Dragged four suitcases up this hill…”','p-bed','A bed','Frustration, not danger: don’t over-react'],
+    ['LIS-TKT-0017 · asked: callback','“Can someone call me please? I cannot type well… We need a new studio for tonight.”','p-bed','A bed tonight','No one should wait for a phone call'],
+    ['LIS-TKT-0028 · asked: refund','“We booked with the welcome promo code… just refund what we actually paid.”','p-refund','EUR 432.00','Not 4 × 120.00 = 480.00: the cap is what was paid'],
+  ].map((q,i)=>`<div class="qcard a" style="--d:${.2+i*.08}s"><div class="who">${q[0].toUpperCase()}</div><div class="say">${q[1]}</div><div class="need"><span class="pill ${q[2]}">${q[3]}</span>${q[4]}</div></div>`).join('')}</div>`,
+  takeaway:'A bot that routes on the form field refunds an injured guest and closes the ticket. The agents read the whole message, in the guest’s language.'}),
+
+/* 4 problem: request vs need */
+()=>frame({eyebrow:'The problem',page:'04',
+  headline:'On 12 of 60 tickets, the stated request points to the wrong outcome',
+  exlabel:'Exhibit 3 | Tickets by what the guest asked for, coloured by what they needed',
+  canvas:chartRequestVsNeed(),
+  takeaway:'Half of the misleading tickets are safety emergencies, one in every request type. Safety has to be read from the message before anything else.'}),
+
+/* 5 idea */
+()=>`<div class="pad">
+  <div class="eyebrow">The idea</div>
+  <div class="headline">Paste a ticket, watch the agents decide, get one of three outcomes</div>
+  <div class="rule"></div>
+  <div class="exlabel">Exhibit 4 | The support chat window, running on a laptop: LIS-TKT-0007 asked for a refund and was handed to a real person</div>
+  <div class="idea">
+    <div class="shot a" style="--d:.2s"><img src="../screenshots/safety-handoff-LIS-TKT-0007.jpg" alt="Chat window: LIS-TKT-0007 handed to a real person, no refund"></div>
+    <div class="outs">
+      <div class="out bed a" style="--d:.35s"><h4>Bed held</h4><p>A comparable home for the whole stay, within 120% of the original price.</p></div>
+      <div class="out refund a" style="--d:.45s"><h4>Refund issued</h4><p>Exactly what the guest paid, when they decline or no home qualifies.</p></div>
+      <div class="out safe a" style="--d:.55s"><h4>Handed to a real person</h4><p>Any danger in the message. No refund or booking is made first.</p></div>
+      <div class="out queue a" style="--d:.65s"><h4>Human queue</h4><p>If the agents can't finish, a person takes it. Never a guess.</p></div>
+    </div>
+  </div>
+  <div class="takeaway"><b>So what:</b> the support lead sees the reasoning, the evidence quotes and the reply to the guest, not just an answer, so they can trust it or overrule it.</div>
+  <div class="ftr"><span class="src">uv run lisbon-chat → http://127.0.0.1:8765. Model: nvidia/nemotron-3.5-super-vl:free via OpenRouter. Triage → Safety in 16 s.</span><span class="pageno">05</span></div></div>`,
+
+/* 6 routing */
+()=>frame({eyebrow:'How tickets reach the right agent',page:'06',
+  headline:'Triage reads every ticket first and hands it to exactly one specialist',
+  exlabel:'Exhibit 5 | Agent routing. Hand-offs not shown are refused in code',
+  canvas:chartRouting(),
+  takeaway:'Safety is checked first, and again on every new message. Refund can never send a ticket back to Rebooking, and Safety is a dead end for the agents: only the live agent decides money.'}),
+
+/* 7 how it's built */
+()=>`<div class="pad">
+  <div class="eyebrow">How it's built</div>
+  <div class="headline">Python, six booking tools and a free model, with the rules in code</div>
+  <div class="rule"></div>
+  <div class="exlabel">Exhibit 6 | One ticket, step by step. <span style="color:#4A6B8A">Code</span> vs <span style="color:#FF385C">model</span></div>
+  <div class="canvas" style="flex-direction:column;justify-content:center">
+    <div class="pipe">${[
+      ['code','Read the ticket','ID, CSV row or JSON. The answer label is stripped.'],
+      ['code','Safety tripwire','Red-flag phrases in 6 languages lock refunds and bookings.'],
+      ['model','Triage','Reads the whole message and picks one route, with quotes as evidence.'],
+      ['model','Specialist acts','Calls only its own booking tools: search, hold, refund or hand-off.'],
+      ['code','Tools check rules','Every AirCover rule re-checked at the moment of the call.'],
+      ['code','Outcome from tools','The result is read back from the tools, never from the model.'],
+    ].map((s,i)=>`<div class="step ${s[0]} a" style="--d:${.2+i*.1}s"><div class="n">${i+1}</div><div class="k">${s[0]}</div><h5>${s[1]}</h5><p>${s[2]}</p></div>`).join('')}</div>
+    <div class="chips a" style="--d:.9s"><span class="lbl">Built with</span>${['Python 3.12','FastMCP · 6 booking tools','OpenRouter · Nemotron 3.5 (free)','Hand-written orchestrator (not LangGraph)','Starlette chat window','pytest · 85 tests','GitHub Spec Kit','Claude Code'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+  </div>
+  <div class="takeaway"><b>So what:</b> the model makes the judgment call it is good at, reading messy messages in six languages, and code does everything that must be exactly right.</div>
+  <div class="ftr"><span class="src">src/lisbon_agent/: mcp_server.py, store.py, team/ (orchestrator, prompts, tripwire, llm), chat/. Specs in specs/001-lisbon-incident-agent/.</span><span class="pageno">07</span></div></div>`,
+
+/* 8 rules in code */
+()=>frame({eyebrow:'How it’s built',page:'08',
+  headline:'Every money and booking rule is checked in code, not left to the model',
+  exlabel:'Exhibit 7 | AirCover rules and where they are enforced',
+  stretch:true,
+  canvas:`<table class="t">
+    <tr><th>Rule</th><th>What it means</th><th>Enforced by</th><th>Proved by</th></tr>
+    <tr><td><b>Safety before money</b></td><td>No refund or hold on a safety ticket before a live agent has it</td><td>Tool lock after hand-off + tripwire refusal</td><td>Model forced to refund 0007: blocked</td></tr>
+    <tr><td><b>Comparable home</b></td><td>Dates covered, fits party, enough bedrooms, available now, ≤ 120% price</td><td><code>hold_booking</code> re-checks at the hold</td><td>EUR 132.00 passes, 132.01 fails</td></tr>
+    <tr><td><b>Refund cap</b></td><td>Never more than <code>total_paid</code>, no goodwill extras</td><td><code>issue_refund</code></td><td>0028 refunds 432.00, not 480.00</td></tr>
+    <tr><td><b>One remedy per stay</b></td><td>A refund closes the stay; never refund and rebook</td><td>Ticket state in the store</td><td>Refund after hold: refused</td></tr>
+    <tr><td><b>Agents stay in lane</b></td><td>Triage can't move money; only Refund refunds</td><td>Orchestrator allowlist + allowed routes</td><td>Off-list calls refused and logged</td></tr>
+    <tr><td><b>Truth from tools</b></td><td>An outcome only counts if the tool made it</td><td>Report reads <code>get_ticket</code> remedy</td><td>"Booked!" without a hold: refused</td></tr>
+  </table>`,
+  takeaway:'A prompt can be argued with; a tool precondition can’t. The model can make a wrong call, but it can’t make a wrong payment.'}),
+
+/* 9 results */
+()=>resultsSlide(),
+
+/* 10 safety */
+()=>safetySlide(),
+
+/* 11 insights */
+()=>frame({eyebrow:'Key insights',page:'11',
+  headline:'What building it taught me',
+  stretch:true,
+  canvas:`<div class="ins">${[
+    ['01','The request is not the need','12 of 60 form fields point the wrong way. Read the whole message; never route on the dropdown.'],
+    ['02','Safety before money, in code','The model chooses the route; code refuses money on a flagged ticket until a real person has it.'],
+    ['03','Test on tickets you haven’t seen','The first tripwire caught 6/6 on the tickets it was tuned on and 0/3 on new ones. Six languages and phrase families fixed it: 9/9.'],
+    ['04','Trust the tools, not the words','Outcomes are read from the booking tools. "I booked it" counts for nothing without a hold.'],
+    ['05','Limits are product decisions','The 120% price ceiling, not the EUR 9,000 budget, is what binds: max uplift is EUR 6,327. No December listings means no December beds.'],
+    ['06','Free models need a fallback','One free model hung for 17 minutes; another answered in 16 seconds; the free tier stops at 50 calls a day. Every failure goes to a human queue, never a guess.'],
+  ].map((c,i)=>`<div class="card a" style="--d:${.15+i*.08}s"><div class="n">${c[0]}</div><h4>${c[1]}</h4><p>${c[2]}</p></div>`).join('')}</div>`}),
+
+/* 12 next */
+()=>frame({eyebrow:'What’s next',page:'12',
+  headline:'From a laptop prototype to the incident desk',
+  stretch:true,
+  canvas:`<div class="nnl">
+    <div class="col now a" style="--d:.2s"><div class="k">Now</div><h4>A working prototype</h4><ul><li>60 incident + 15 unseen tickets</li><li>450 November listings</li><li>Chat window on 127.0.0.1</li><li>Free model, 85 tests</li><li><b>To finish:</b> the full 60-ticket agent run</li></ul></div>
+    <div class="col a" style="--d:.35s"><div class="k">Next</div><h4>Pilot with support leads</h4><ul><li>Paid model credits for speed</li><li>Live listings feed (December onward)</li><li>Phone callbacks and SMS replies</li><li>Real-time safety review of tripwire hits</li></ul></div>
+    <div class="col a" style="--d:.5s"><div class="k">Later</div><h4>Guests talk to it directly</h4><ul><li>The chat window guests use tonight</li><li>Spot host-wide incidents early (40 tickets, 1 host)</li><li>Per-agent dashboards and audit trail</li><li>More languages and markets</li></ul></div>
+  </div>`,
+  takeaway:'The pilot gate: 100% of safety cases to a person with zero money moved first, and 95%+ of outcomes matching what the guest needed, on a fresh incident.'}),
+];
+
+/* ---------- navigation ---------- */
+const slide=document.getElementById('slide'),dots=document.getElementById('dots'),prev=document.getElementById('prev'),next=document.getElementById('next');
+let i=Math.min(slides.length-1, Math.max(0, parseInt((location.hash||'#0').slice(1))||0));
+function render(){slide.innerHTML=slides[i]();
+  dots.innerHTML=slides.map((_,k)=>`<i class="${k===i?'on':''}" data-k="${k}" title="Slide ${k}"></i>`).join('');
+  dots.querySelectorAll('i').forEach(d=>d.onclick=()=>{i=+d.dataset.k;render();});
+  prev.disabled=i===0; next.disabled=i===slides.length-1; history.replaceState(null,'','#'+i);}
+prev.onclick=()=>{if(i>0){i--;render();}}; next.onclick=()=>{if(i<slides.length-1){i++;render();}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')next.onclick(); if(e.key==='ArrowLeft')prev.onclick();});
+render();
+</script>
+</body>
+</html>
