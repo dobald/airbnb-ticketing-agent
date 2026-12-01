@@ -23,7 +23,8 @@ from lisbon_agent.team.orchestrator import Team
 async def main(concurrency: int, only: list[str] | None, out_dir: Path) -> None:
     load_env(REPO_ROOT / ".env")
     llm = OpenRouterLLM.from_env()
-    await llm.preflight()
+    if not llm.model.endswith(":free"):
+        await llm.preflight()
     audit = REPO_ROOT / "out" / "audit.jsonl"
     audit.unlink(missing_ok=True)
     server._store = Store(audit_path=audit)  # fresh listings and ticket state for this run

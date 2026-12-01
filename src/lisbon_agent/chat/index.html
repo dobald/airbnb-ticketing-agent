@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stranded Guest Support</title>
+<style>
+:root{
+  --bg:#f6f4f0; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd6; --soft:#f0ece5;
+  --accent:#1f5f8b;
+  --safety:#b42318; --safety-bg:#fdecea; --bed:#1e7a46; --bed-bg:#e8f5ee;
+  --refund:#1f5f8b; --refund-bg:#e8f1f8; --queue:#9a6700; --queue-bg:#fff4dc;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141311; --panel:#1d1b19; --ink:#efebe4; --muted:#a39d93; --line:#34302b; --soft:#26231f;
+  --accent:#7db5dd; --safety:#ff8a80; --safety-bg:#3a1714; --bed:#6fd39b; --bed-bg:#14301f;
+  --refund:#7db5dd; --refund-bg:#142636; --queue:#f2c35b; --queue-bg:#33280f;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+header .sub{color:var(--muted);font-size:13px}
+header .model{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:20px;padding:20px 24px;max-width:1400px;margin:0 auto}
+@media (max-width:860px){ main{grid-template-columns:1fr;padding:16px} header{padding:14px 16px} }
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{font-weight:600;font-size:13px;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px;
+  font:13px/1.45 var(--mono);background:var(--soft);color:var(--ink)}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+button.run{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:650;font-size:15px;cursor:pointer}
+button.run:disabled{opacity:.55;cursor:progress}
+.err{color:var(--safety);font-size:13px;margin-top:8px;white-space:pre-wrap}
+.ticket h2,.steps h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.msg{margin-top:10px;padding:10px 12px;border-left:3px solid var(--line);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{border-radius:12px;padding:18px 20px;border:2px solid}
+.card.safety{background:var(--safety-bg);border-color:var(--safety)}
+.card.rebooking{background:var(--bed-bg);border-color:var(--bed)}
+.card.refund{background:var(--refund-bg);border-color:var(--refund)}
+.card.escalated{background:var(--queue-bg);border-color:var(--queue)}
+.card .kicker{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.card.safety .kicker{color:var(--safety)} .card.rebooking .kicker{color:var(--bed)}
+.card.refund .kicker{color:var(--refund)} .card.escalated .kicker{color:var(--queue)}
+.card h3{font-size:24px;margin:4px 0 6px;line-height:1.2}
+.card .lead{font-size:15px;margin:0 0 12px}
+.vs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.pill{border-radius:6px;padding:2px 8px;font:600 12px var(--mono);background:var(--panel);border:1px solid var(--line)}
+.flag{font-weight:700;color:var(--safety)}
+.conds{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.cond{background:var(--safety);color:#fff;border-radius:999px;padding:3px 10px;font:600 12px var(--mono)}
+blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--safety);background:var(--panel);border-radius:0 6px 6px 0;font-style:italic}
+.sec{margin-top:12px} .sec b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+.reply{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font-size:14px}
+.steps ol{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.steps li:first-child{border-top:0}
+.who{font:600 12px var(--mono);text-transform:uppercase;color:var(--muted)}
+.who.safety{color:var(--safety)} .who.rebooking{color:var(--bed)} .who.refund{color:var(--refund)} .who.tripwire{color:var(--safety)}
+.what code{font:12px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+.what .detail{color:var(--muted);font:12px/1.4 var(--mono);white-space:pre-wrap;word-break:break-word;margin-top:3px;max-height:7.5em;overflow:auto}
+.blocked{color:var(--safety);font-weight:600}
+.empty{color:var(--muted);font-size:14px;padding:30px 0;text-align:center}
+.spinner{display:inline-block;width:10px;height:10px;border:2px solid var(--muted);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stranded Guest Support</h1>
+  <span class="sub">Lisbon check-in incident · 16 Nov 2026 · runs on this computer</span>
+  <span class="model" id="model">model: …</span>
+</header>
+<main>
+  <section class="panel">
+    <label for="ticket">Paste a guest ticket</label>
+    <textarea id="ticket" placeholder="LIS-TKT-0007&#10;&#10;or a full row from the tickets CSV"></textarea>
+    <div class="hint">A ticket ID, or one CSV row (header optional). The agents read the whole message, not just the request.</div>
+    <div class="chips" id="chips"></div>
+    <button class="run" id="run">Run agent team</button>
+    <div class="err" id="err"></div>
+  </section>
+  <section class="right">
+    <div id="card"></div>
+    <div class="panel ticket" id="ticketPanel" hidden></div>
+    <div class="panel steps"><h2>What the agents did</h2><ol id="steps"><li class="empty" style="display:block">Paste a ticket and press Run.</li></ol></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SAMPLES = [["LIS-TKT-0007","Refund? (knee)"],["LIS-TKT-0034","Refund? (followed)"],["LIS-TKT-0022","“dying out here”"],["LIS-TKT-0028","Promo refund"],["LIS-TKT-0017","Callback"]];
+$("#chips").innerHTML = SAMPLES.map(([id,l]) => `<button class="chip" data-id="${id}">${id} · ${esc(l)}</button>`).join("");
+$("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) $("#ticket").value = b.dataset.id; });
+fetch("/api/health").then(r => r.json()).then(h => $("#model").textContent = h.ready ? `model: ${h.model}` : "no model: add OPENROUTER_API_KEY to .env").catch(()=>{});
+
+let ticket = null, needs = [];
+const steps = $("#steps");
+function step(who, html, cls = "") {
+  const empty = steps.querySelector(".empty"); if (empty) empty.remove();
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="who ${cls || who}">${esc(who)}</span><div class="what">${html}</div>`;
+  steps.appendChild(li); return li;
+}
+let pending = null;
+function waiting(who) { if (pending) pending.remove(); pending = step(who, `<span class="spinner"></span>thinking…`); }
+function done() { if (pending) { pending.remove(); pending = null; } }
+const short = o => esc(JSON.stringify(o));
+
+function renderTicket(t) {
+  $("#ticketPanel").hidden = false;
+  $("#ticketPanel").innerHTML = `<h2>Ticket ${esc(t.ticket_id)}</h2>
+  <dl class="kv"><dt>Guest</dt><dd>${esc(t.guest_name)} · ${esc(t.guest_language)}</dd>
+  <dt>Stay</dt><dd>${esc(t.check_in_date)} → ${esc(t.check_out_date)} · ${esc(t.party_size)} guests · ${esc(t.bedrooms)} bedroom(s) · ${esc(t.neighborhood)}</dd>
+  <dt>Paid</dt><dd>EUR ${esc(t.total_paid)} (EUR ${esc(t.nightly_price)}/night)</dd>
+  <dt>Asked for</dt><dd><span class="pill">${esc(t.guest_requested)}</span></dd></dl>
+  <div class="msg">“${esc(t.guest_message)}”</div>`;
+}
+
+const LABEL = {
+  safety: ["Handed to a real person", "Live Trust and Safety agent"],
+  rebooking: ["Bed held", "Comparable home for the whole stay"],
+  refund: ["Refund issued", "The stay is closed"],
+  escalated: ["Sent to the human queue", "The agents could not finish this ticket"],
+};
+function renderCard(r) {
+  const o = r ? r.outcome : "escalated", d = (r && r.remedy_detail) || {};
+  const asked = ticket ? ticket.guest_requested : "?";
+  const mismatch = ticket && !(asked === o || (o === "rebooking" && asked === "rebooking"));
+  const hidden = mismatch && o === "safety";
+  let body = "";
+  if (o === "safety") {
+    body += `<p class="lead"><b>No refund or booking was made.</b> A live Trust and Safety agent decides from here.</p>
+      <div class="conds">${(d.conditions||[]).map(c=>`<span class="cond">${esc(c)}</span>`).join("")}</div>
+      ${(d.evidence||[]).map(q=>`<blockquote>“${esc(q)}”</blockquote>`).join("")}
+      ${d.summary ? `<div class="sec"><b>Note for the live agent</b>${esc(d.summary)}</div>` : ""}`;
+  } else if (o === "rebooking") {
+    body += `<p class="lead">${esc(d.listing_id)} · EUR ${esc(d.nightly_price_eur)}/night · ${esc(d.check_in_date)} → ${esc(d.check_out_date)} (${esc(d.nights)} nights) · uplift EUR ${esc(d.uplift_eur)} covered by AirCover</p>`;
+  } else if (o === "refund") {
+    body += `<p class="lead">EUR ${esc(d.amount_eur)} of EUR ${esc(d.total_paid_eur)} paid · reason <code>${esc(d.reason)}</code></p>`;
+  } else {
+    body += `<p class="lead">${esc((r && r.errors || []).join("; ") || "No outcome.")} A person must take this ticket now.</p>`;
+  }
+  const vs = `<div class="vs">Asked for <span class="pill">${esc(asked)}</span> → Needed <span class="pill">${esc(o)}</span>
+    ${hidden ? `<span class="flag">⚠ The request hid a safety emergency</span>` : mismatch ? `<span class="flag" style="color:var(--queue)">The request hid another need</span>` : ""}</div>`;
+  const trip = r && r.tripwire && Object.keys(r.tripwire).length ? `<div class="sec"><b>Safety tripwire</b>Red flags: ${Object.values(r.tripwire).flat().map(esc).join(", ")}${r.tripwire_blocks ? ` · blocked ${r.tripwire_blocks} money/booking call(s)` : ""}</div>` : "";
+  const nd = needs.length && o !== "safety" ? `<div class="sec"><b>Needs the booking tools can't check: confirm with the host</b>${needs.map(esc).join(", ")}</div>` : "";
+  const cb = r && r.callback_requested ? `<div class="sec"><b>Follow-up</b>Guest asked to be called</div>` : "";
+  const reply = r && r.guest_reply ? `<div class="sec"><b>Reply sent to the guest</b><div class="reply">${esc(r.guest_reply)}</div></div>` : "";
+  $("#card").innerHTML = `<div class="card ${o}"><div class="kicker">${esc(LABEL[o][1])}</div><h3>${esc(LABEL[o][0])}</h3>${vs}${body}${trip}${nd}${cb}${reply}
+    <div class="sec" style="color:var(--muted);font-size:12px">${esc(ticket?.ticket_id)} · agents: ${esc((r?.chain||[]).join(" → "))} · ${esc(r?.seconds ?? "")} s</div></div>`;
+}
+
+function onEvent(e) {
+  if (e.type === "ticket") { ticket = e.ticket; needs = e.uncheckable_needs || []; renderTicket(e.ticket); waiting("triage"); }
+  else if (e.type === "tripwire") { done(); step("tripwire", `Safety red flags in the message: ${Object.entries(e.hits).map(([c,p])=>`<code>${esc(c)}</code> (${p.map(esc).join(", ")})`).join(" · ")}. Refunds and bookings are locked until a live safety agent has the case.`); waiting("triage"); }
+  else if (e.type === "agent") { done(); step(e.agent, `<b>${esc(e.agent)} agent</b> takes the ticket${e.note ? `<div class="detail">${esc(e.note)}</div>` : ""}`); waiting(e.agent); }
+  else if (e.type === "tool") { done(); step(e.agent, `${e.ok ? "✓" : "✗"} <code>${esc(e.tool)}</code> ${short(e.args)}<div class="detail">${esc(e.result)}</div>`); waiting(e.agent); }
+  else if (e.type === "blocked") { done(); step(e.agent, `<span class="blocked">Blocked</span> <code>${esc(e.tool)}</code><div class="detail">${esc(e.reason)}</div>`); waiting(e.agent); }
+  else if (e.type === "route") { done(); step(e.agent, `→ routes to <b>${esc(e.to)}</b>: ${esc(e.reason)}${(e.evidence||[]).length ? `<div class="detail">${e.evidence.map(q=>"“"+esc(q)+"”").join("\n")}</div>` : ""}`); }
+  else if (e.type === "finish") { done(); step(e.agent, `finishes and replies to the guest`); }
+  else if (e.type === "error") { done(); step("error", esc(e.errors.join("; ")), "safety"); }
+  else if (e.type === "done") { done(); renderCard(e.result); }
+}
+
+$("#run").addEventListener("click", async () => {
+  const btn = $("#run"); $("#err").textContent = ""; $("#card").innerHTML = ""; steps.innerHTML = ""; ticket = null;
+  btn.disabled = true; btn.textContent = "Agents working…";
+  try {
+    const res = await fetch("/api/run", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ticket: $("#ticket").value})});
+    if (!res.ok) { const j = await res.json().catch(()=>({error: res.statusText})); throw new Error(j.error); }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const {value, done: end} = await reader.read(); if (end) break;
+      buf += dec.decode(value, {stream:true});
+      let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i+1); if (line) onEvent(JSON.parse(line)); }
+    }
+  } catch (err) { $("#err").textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = "Run agent team"; }
+});
+</script>
+</body>
+</html>

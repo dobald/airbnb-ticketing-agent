@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 lisbon-mcp = "lisbon_agent.mcp_server:main"
+lisbon-chat = "lisbon_agent.chat.app:main"
 
 [dependency-groups]
 dev = [

@@ -142,6 +142,28 @@ class Store:
         self.audit_path = audit_path
         self._lock = threading.Lock()
 
+    # ---------- chat window helpers ----------
+
+    def upsert_ticket(self, row: dict[str, str]) -> str:
+        """Add or replace a pasted ticket. The evaluation label is always dropped."""
+        row = {k: (v or "").strip() for k, v in row.items() if k != "expected_outcome"}
+        tid = row["ticket_id"]
+        with self._lock:
+            self.tickets[tid] = Ticket(row)
+            self.state.setdefault(tid, TicketState())
+        return tid
+
+    def reset_ticket(self, ticket_id: str) -> None:
+        """Undo a ticket's remedy so it can be run again (releases a held home)."""
+        with self._lock:
+            s = self.state.get(ticket_id)
+            if s and s.remedy == "rebooked":
+                lst = self.listings.get(s.detail.get("listing_id", ""))
+                if lst is not None:
+                    lst.row["status"] = "available"
+                self.uplift_spent_cents -= to_cents(s.detail.get("uplift_eur", "0"))
+            self.state[ticket_id] = TicketState()
+
     # ---------- lookups ----------
 
     def ticket(self, ticket_id: str) -> Ticket:

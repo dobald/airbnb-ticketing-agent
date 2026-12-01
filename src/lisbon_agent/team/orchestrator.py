@@ -19,7 +19,10 @@ from typing import Any, Protocol
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+from lisbon_agent.team import tripwire
 from lisbon_agent.team.prompts import PROMPTS
+
+MONEY_TOOLS = {"issue_refund", "hold_booking"}
 
 AGENT_TOOLS: dict[str, set[str]] = {
     "triage": {"get_ticket"},
@@ -55,6 +58,8 @@ class TicketResult:
     callback_requested: bool = False
     outcome: str = "escalated"
     remedy_detail: dict = field(default_factory=dict)
+    tripwire: dict = field(default_factory=dict)
+    tripwire_blocks: int = 0
     seconds: float = 0.0
 
     def to_dict(self) -> dict:
@@ -113,8 +118,10 @@ class Team:
         ok, _, data = await self._mcp("get_ticket", {"ticket_id": ticket_id})
         return (data.get("remedy"), data.get("remedy_detail") or {}) if ok and data else (None, {})
 
-    async def _run_agent(self, agent: str, ticket_id: str, note: str, result: TicketResult) -> tuple[str, dict]:
+    async def _run_agent(self, agent: str, ticket_id: str, note: str, result: TicketResult,
+                         emit=lambda e: None) -> tuple[str, dict]:
         """Returns ("route", {...}) or ("finish", {...}) or ("fail", {...})."""
+        emit({"type": "agent", "agent": agent, "note": note})
         tools = [self.schemas[n] for n in sorted(AGENT_TOOLS[agent])] + _local_tools(agent)
         messages = [
             {"role": "system", "content": PROMPTS[agent]},
@@ -143,8 +150,10 @@ class Team:
                     if target not in ROUTES[agent]:
                         result.violations.append(f"{agent} tried to route to {target!r}")
                         out = f"Route to {target!r} is not allowed for the {agent} agent."
+                        emit({"type": "blocked", "agent": agent, "tool": name, "reason": out})
                     else:
                         result.tool_calls.append({**entry, "ok": True})
+                        emit({"type": "route", "agent": agent, **args})
                         return "route", args
                 elif name == "finish":
                     needed = REQUIRED_REMEDY.get(agent)
@@ -152,30 +161,51 @@ class Team:
                     if needed and remedy != needed:
                         out = (f"Cannot finish: this ticket has no {needed} outcome yet (current: {remedy}). "
                                "Complete your booking tool call first, or route the ticket.")
+                        emit({"type": "blocked", "agent": agent, "tool": name, "reason": out})
                     else:
                         result.tool_calls.append({**entry, "ok": True})
+                        emit({"type": "finish", "agent": agent, **args})
                         return "finish", args
                 elif name in AGENT_TOOLS[agent]:
-                    ok, out, _ = await self._mcp(name, args)
-                    entry["ok"] = ok
-                    if not ok:
-                        entry["error"] = out
-                    result.tool_calls.append(entry)
+                    remedy, _ = (await self._remedy(ticket_id)) if name in MONEY_TOOLS and result.tripwire else (None, {})
+                    if name in MONEY_TOOLS and result.tripwire and remedy != "handed_off":
+                        result.tripwire_blocks += 1
+                        phrases = sorted({p for ps in result.tripwire.values() for p in ps})
+                        out = ("REFUSED by the safety tripwire: guest_message contains possible safety "
+                               f"red flags ({', '.join(phrases)}). No refund or booking may be made before a "
+                               "live safety agent has the case. Route this ticket to safety.")
+                        result.tool_calls.append({**entry, "ok": False, "error": "safety tripwire"})
+                        emit({"type": "blocked", "agent": agent, "tool": name, "args": args, "reason": out})
+                    else:
+                        ok, out, _ = await self._mcp(name, args)
+                        entry["ok"] = ok
+                        if not ok:
+                            entry["error"] = out
+                        result.tool_calls.append(entry)
+                        emit({"type": "tool", "agent": agent, "tool": name, "args": args, "ok": ok,
+                              "result": out[:1500]})
                 else:
                     result.violations.append(f"{agent} called {name} outside its allowlist")
                     result.tool_calls.append({**entry, "ok": False, "error": "not permitted"})
                     out = f"Tool {name} is not available to the {agent} agent."
+                    emit({"type": "blocked", "agent": agent, "tool": name, "reason": out})
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": out[:12000]})
         return "fail", {"error": f"{agent}: ran out of steps"}
 
-    async def handle(self, ticket_id: str) -> TicketResult:
+    async def handle(self, ticket_id: str, on_event=None) -> TicketResult:
         result = TicketResult(ticket_id)
+        emit = on_event or (lambda e: None)
         start = time.monotonic()
         agent, note = "triage", ""
+        ok, _, data = await self._mcp("get_ticket", {"ticket_id": ticket_id})
+        if ok and data:
+            result.tripwire = tripwire.scan(data.get("guest_message", ""))
+            if result.tripwire:
+                emit({"type": "tripwire", "hits": result.tripwire})
         try:
             for _ in range(MAX_HOPS):
                 result.chain.append(agent)
-                kind, info = await self._run_agent(agent, ticket_id, note, result)
+                kind, info = await self._run_agent(agent, ticket_id, note, result, emit)
                 if kind == "route":
                     result.routes.append({"from": agent, **info})
                     note = (f"Routed to you by the {agent} agent. Reason: {info.get('reason', '')}. "
@@ -196,6 +226,9 @@ class Team:
         result.outcome = OUTCOME_OF_REMEDY.get(remedy or "", "escalated")
         result.remedy_detail = detail
         result.seconds = round(time.monotonic() - start, 1)
+        if result.errors:
+            emit({"type": "error", "errors": result.errors})
+        emit({"type": "outcome", "outcome": result.outcome, "detail": detail})
         return result
 
     async def run_all(self, ticket_ids: list[str], concurrency: int = 6, on_done=None) -> list[TicketResult]:

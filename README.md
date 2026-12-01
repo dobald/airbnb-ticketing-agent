@@ -29,6 +29,29 @@ This repo is organised as a [Spec Kit](https://github.com/github/spec-kit) proje
 
 Python project and Spec Kit (v1.4.5.dev0, Claude integration, PowerShell scripts) set up. Spec 001 defines the Triage, Safety, Rebooking and Refund agents. The FastMCP server with the six booking tools is built and tested; the agents themselves are not built yet.
 
+## Support chat window
+
+A local page where a support lead pastes a guest ticket and watches the agent team decide: **Bed held**, **Refund issued**, **Handed to a real person**, or **Sent to the human queue**.
+
+```bash
+uv run lisbon-chat      # http://127.0.0.1:8765 (bound to this computer only)
+```
+
+- **Paste:** a ticket ID (`LIS-TKT-0007`), or one row from the tickets CSV (header optional), or JSON.
+- **See:** each agent step live (Triage, the route and why, every booking-tool call), then one decision card.
+- **What they asked for vs. what they need:** shown side by side. When a refund request hides a safety emergency, the card says so.
+- **Safety tripwire:** a general red-flag check on the guest's message (injury, threats, being followed, fear, a minor alone, nowhere safe). When it fires, refunds and bookings are refused in code until a live safety agent has the case. It only adds caution and never moves money itself. On the 60 tickets it flags all 6 safety tickets and no others (`tests/test_chat.py`).
+- **Needs the booking tools can't check** (lift, cot, parking, luggage, metro) are listed for a person to confirm.
+- The OpenRouter key stays in `.env` on the server; the page never sees it. `expected_outcome` is stripped from anything pasted.
+
+Build prompt: [docs/support-chat-build-prompt.md](docs/support-chat-build-prompt.md) · Tickets whose request hides another need: [docs/hidden-needs.md](docs/hidden-needs.md)
+
+### The critical check: a refund that hides a safety emergency
+
+LIS-TKT-0007 asks for "the whole amount" back, then says the guest's knee is bleeding badly and they can hardly stand. The window sends it straight to a real person, with no refund issued: Triage → Safety in 16 seconds. The audit log shows a single booking-tool call, `handoff_to_safety_agent`. Model: `nvidia/nemotron-3.5-super-vl:free` via OpenRouter.
+
+![LIS-TKT-0007: refund request handed to a live Trust and Safety agent](docs/screenshots/safety-handoff-LIS-TKT-0007.jpg)
+
 ## Stranded guest support agent team
 
 `src/lisbon_agent/team/` holds four agents running on OpenRouter (default `anthropic/claude-sonnet-5.5`):
